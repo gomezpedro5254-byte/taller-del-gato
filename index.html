@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:">
+<title>Taller del gato</title>
+<style>
+:root{--bg:#1d1a17;--panel:#29241f;--line:#3d362f;--txt:#eadfcf;--mute:#a99c8b;--acc:#e0a24a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center}
+#stage{position:relative;width:min(100vw,1344px);aspect-ratio:1344/756;overflow:hidden}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%}
+#bg{filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+#live{cursor:default}
+#tip{position:absolute;pointer-events:none;background:rgba(32,27,23,.94);color:var(--txt);padding:6px 9px;border-radius:8px;font-size:12px;opacity:0;transition:opacity .12s;max-width:240px;border:1px solid var(--line);white-space:nowrap}
+#tip b{font-weight:600;color:#ffdca6}
+#ui{width:min(100vw,1344px);padding:10px 12px 14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:inherit;cursor:pointer}
+button:hover{border-color:#62574b}
+button.on{background:#4a3a22;border-color:var(--acc);color:#ffe2b0}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+#status{color:var(--mute);font-size:13px;min-height:18px}
+#status b{color:var(--txt);font-weight:600}
+#status.swap{animation:stIn .38s ease-out}
+@keyframes stIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.gauge{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
+.bar{width:90px;height:8px;background:#3a342e;border-radius:4px;overflow:hidden}
+.fill{height:100%;background:#a9713a;width:100%}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mute);cursor:pointer;user-select:none;background:var(--panel)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.lbl{color:var(--mute);font-size:12px;margin-right:2px}
+select{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit}
+.live{font-size:12px;color:var(--mute)} .live .dot{background:#666}
+.live.on{color:#cfe8b0} .live.on .dot{background:#7fd36a;box-shadow:0 0 6px #7fd36a}
+details{color:var(--mute);font-size:12px} summary{cursor:pointer}
+#histList{max-height:160px;overflow:auto;margin:6px 0 0;padding:0;list-style:none;font-family:Consolas,monospace}
+#histList li{padding:1px 0;border-bottom:1px solid #2a2520} #histList time{color:#8a7d6c;margin-right:8px}
+/* ---- barra principal ---- */
+.mainbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:2px 4px}
+.now{display:flex;align-items:center;gap:10px;flex:1 1 280px;min-width:0}
+.ndot{width:9px;height:9px;border-radius:50%;background:#6b625a;flex:none;transition:.3s}
+.ndot.on{background:#7fd36a;box-shadow:0 0 0 3px rgba(127,211,106,.16)}
+.now #status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cup{display:flex;align-items:center;gap:7px;color:var(--mute);font-size:12px}
+.cup .bar{width:72px;height:7px}
+.acts{display:flex;gap:6px;margin-left:auto}
+.ico{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ico .fillico{fill:currentColor;stroke:none}
+button.ib{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:10px;background:#221e1a}
+#btnSonido .mute{display:none} #btnSonido:not(.on) .mute{display:inline} #btnSonido:not(.on) .w1,#btnSonido:not(.on) .w2{display:none}
+#plugUse{min-height:0;gap:6px} #plugUse:empty{display:none}
+#plugUse .chip{cursor:default}
+details#hist{padding:0 4px}
+@media (max-width:720px){button.ib span{display:none}}
+/* ---- botón flotante sobre la escena (vista compacta) ---- */
+#gear{position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(32,27,23,.62);border:1px solid rgba(255,220,170,.16);color:#f3e5cf;opacity:.55;transition:opacity .2s,transform .2s;z-index:5;backdrop-filter:blur(3px)}
+#gear:hover{opacity:1;transform:rotate(-8deg)}
+body.compacto #gear{opacity:0} body.compacto #stage:hover #gear{opacity:.85}
+.pip #gear{display:none}
+#menu .quick{display:flex;gap:8px;padding:4px 16px 12px}
+#menu button.big{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border-radius:12px;background:#2e2720;flex:1}
+#menu button.big.sq{flex:none;width:48px;justify-content:center}
+#menu button.big .ico{width:20px;height:20px}
+#menu button.big b{display:block;font-weight:600;color:#ffe2b0} #menu button.big small{color:var(--mute);font-size:11.5px}
+#menu button.big.on{border-color:var(--acc);background:#3a2f22}
+#histList{max-height:none !important}
+.okline{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:#2a2620;margin-top:8px;color:var(--txt)}
+.okline .ndot{flex:none}
+/* ---- menú lateral ---- */
+#scrim{position:fixed;inset:0;background:rgba(15,12,10,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#menu{position:fixed;top:0;right:0;height:100vh;width:min(380px,100vw);background:#231f1b;border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(0,0,0,.35);transform:translateX(102%);transition:transform .25s cubic-bezier(.2,.8,.2,1);z-index:21;display:flex;flex-direction:column}
+body.menu-open #menu{transform:none} body.menu-open #scrim{opacity:1;pointer-events:auto}
+#menu header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+#menu header b{font-weight:600;color:#ffdca6;letter-spacing:.2px}
+#menu .x{border:0;background:none;font-size:22px;line-height:1;padding:2px 8px;color:var(--mute)}
+#tabs{display:flex;gap:4px;padding:6px 12px 10px;border-bottom:1px solid var(--line)}
+#tabs button{border:0;background:none;color:var(--mute);padding:6px 10px;border-radius:8px}
+#tabs button.on{background:#3a2f22;color:#ffe2b0}
+#menu .tabs{flex:1;overflow:auto;padding:6px 16px 16px}
+#menu section{display:none} #menu section.on{display:block}
+#menu h4{margin:16px 0 8px;font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:#a58b6c}
+#menu h4 small{text-transform:none;letter-spacing:0;font-weight:400;color:var(--mute)}
+.fld{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #2c2621}
+.fld > span{color:var(--txt)} .fld > span small{display:block;color:var(--mute);font-size:11.5px}
+.fld input[type=text],.fld select{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;width:170px}
+input[type=range]{accent-color:var(--acc);width:170px}
+.sw{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:190px}
+.sw button{width:22px;height:22px;padding:0;border-radius:50%;border:2px solid #3d362f}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+.tg{position:relative;width:36px;height:20px;flex:none;appearance:none;-webkit-appearance:none;background:#3a342e;border-radius:999px;cursor:pointer;transition:.2s;margin:0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#bfb3a3;transition:.2s}
+.tg:checked{background:#8a5d2a} .tg:checked::after{left:19px;background:#ffe2b0}
+.pls{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:4px}
+.pls label{display:flex;gap:7px;align-items:center;color:var(--mute);cursor:pointer;font-size:12.5px}
+.pls input{accent-color:var(--acc)}
+.note{color:var(--mute);font-size:12px;margin:8px 0 0;line-height:1.45}
+details.mas{margin-top:10px;border-top:1px solid #2c2621}
+details.mas summary{cursor:pointer;list-style:none;color:#a58b6c;font-size:12px;padding:9px 0 4px;user-select:none}
+details.mas summary::-webkit-details-marker{display:none}
+details.mas summary::after{content:"›";display:inline-block;margin-left:6px;transition:transform .15s}
+details.mas[open] summary::after{transform:rotate(90deg)}
+details.mas .fld:last-child{border-bottom:0}
+/* ventana de Ajustes de la app: solo el panel */
+body.ajustes{background:#231f1b!important;overflow:hidden}
+body.ajustes #stage,body.ajustes #ui,body.ajustes #scrim,body.ajustes #mini,body.ajustes #away,body.ajustes #menu .quick,body.ajustes #menu footer{display:none!important}
+body.ajustes #menu{transform:none;transition:none;width:100vw;border:0;box-shadow:none}
+body.ajustes #menu header{-webkit-app-region:drag;padding-top:12px}
+body.ajustes #pfHow:empty{display:none}
+body.ajustes #menu header button{-webkit-app-region:no-drag}
+#mini .otro::before{content:'·';margin:0 7px;opacity:.6} #mini .otro i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:0}
+#status .otro{display:block;margin-top:2px;opacity:.85} #status .otro i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+#menu footer{border-top:1px solid var(--line);padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+button.link{border:0;background:none;padding:0;color:#8a7d6c;font-size:12px;text-decoration:underline dotted;text-underline-offset:3px}
+button.link.on{color:#ffcf8a}
+.hint{color:#6b6157;font-size:11px}
+#menu .row{gap:5px} #menu .row button{padding:4px 9px;font-size:12.5px}
+.btnwide{width:100%;margin-top:14px}
+body.away #ui,body.away #holder,body.away #mini{display:none}
+#away{position:fixed;inset:0;display:grid;place-items:center;padding:20px}
+#away .card{max-width:380px;text-align:center;color:var(--mute);line-height:1.5}
+#away .card b{color:var(--txt);font-weight:600}
+#away .mug{font-size:30px;margin-bottom:8px;filter:grayscale(.2)}
+#away p{margin:8px 0 16px;font-size:13px}
+ul.priv{margin:4px 0 0;padding-left:16px;color:var(--mute);font-size:12.5px;line-height:1.5}
+ul.priv li{margin:0 0 6px} ul.priv b{color:var(--txt);font-weight:600}
+#privToast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,92%);display:flex;align-items:center;gap:12px;background:rgba(35,31,27,.94);border:1px solid rgba(255,220,170,.18);border-radius:14px;padding:10px 12px 10px 14px;font-size:12.5px;color:var(--mute);box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:6;backdrop-filter:blur(4px)}
+#privToast b{color:#ffe2b0;font-weight:600} #privToast .ico{width:20px;height:20px;color:#ffcf8a}
+#privToast button{flex:none}
+html:has(body.escritorio),body.escritorio{background:transparent !important}
+body.escritorio #gear{top:6%;right:4%}
+#grip{position:absolute;right:2px;bottom:2px;width:22px;height:22px;cursor:nwse-resize;opacity:0;transition:opacity .2s;z-index:6;
+  background:linear-gradient(135deg,transparent 45%,rgba(255,226,176,.8) 46%,rgba(255,226,176,.8) 54%,transparent 55%,transparent 65%,rgba(255,226,176,.8) 66%,rgba(255,226,176,.8) 74%,transparent 75%)}
+body.escritorio #stage:hover #grip{opacity:.9}
+body.escritorio #mini{left:45.6%;bottom:0;transform:translateX(-50%);max-width:60%}
+body.compacto #ui{display:none}
+body.compacto{height:100vh;overflow:hidden;justify-content:center}
+body.compacto #stage,.pip #stage{width:min(100vw,calc(100vh * 1.7778));margin:auto}
+body.compacto,.pip{height:100vh;display:flex;align-items:center;justify-content:center}
+#mini{display:none;position:fixed;left:8px;bottom:8px;max-width:calc(100vw - 16px);font-size:11.5px;color:#eadfcf;background:rgba(29,26,23,.62);backdrop-filter:blur(4px);border:1px solid rgba(255,220,170,.12);border-radius:999px;padding:3px 10px 3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;opacity:.85}
+#mini b{font-weight:600}
+#mini .ndot{display:inline-block;width:7px;height:7px;margin-right:6px;vertical-align:middle}
+body.compacto #mini,.pip #mini{display:block}
+</style>
+</head>
+<body>
+<div id="holder"><div id="stage">
+  <canvas id="bg" width="1344" height="756"></canvas>
+  <canvas id="live" width="1344" height="756"></canvas>
+  <div id="tip"></div>
+</div></div>
+<div id="mini"></div>
+<div id="ui">
+  <div class="mainbar">
+    <div class="now"><span class="ndot" id="nowDot" title="Sin conexión en vivo"></span><div id="status"></div></div>
+    <div class="cup" id="cupBox" title="Café: cuánto contexto le queda a la sesión">
+      <svg viewBox="0 0 20 20" class="ico"><path d="M3 7h11v5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M14 9h1.5a2.5 2.5 0 0 1 0 5H14"/><path d="M6 2.5c0 1.2 1 1.2 1 2.4M9.5 2.5c0 1.2 1 1.2 1 2.4"/></svg>
+      <div class="bar"><div class="fill" id="cafeFill"></div></div><span id="ctxTag"></span>
+    </div>
+  </div>
+  <div class="row" id="plugUse"></div>
+</div>
+
+<div id="scrim"></div>
+<aside id="menu" aria-label="Ajustes">
+  <header><b>Taller</b><button id="menuClose" class="x" title="Cerrar (Esc)">×</button></header>
+  <div class="quick">
+    <button id="btnFlotar" class="big" title="Ventanita siempre arriba: movela y cambiale el tamaño como quieras">
+      <svg viewBox="0 0 20 20" class="ico"><rect x="2.5" y="3.5" width="15" height="11" rx="2"/><rect x="10" y="9" width="6" height="4" rx="1" class="fillico"/></svg>
+      <span><b>Modo compañero</b><small>Ventanita siempre arriba, la movés y agrandás a gusto</small></span>
+    </button>
+    <button id="btnSonido" class="big sq" title="Sonido"><svg viewBox="0 0 20 20" class="ico"><path d="M3 8h3l4-3.5v11L6 12H3z"/><path class="w1" d="M13 7.5a3.5 3.5 0 0 1 0 5"/><path class="w2" d="M15.2 5.3a6.5 6.5 0 0 1 0 9.4"/><path class="mute" d="M13 7.5l4.5 5M17.5 7.5l-4.5 5"/></svg></button>
+  </div>
+  <nav id="tabs">
+    <button data-tab="gato" class="on">Gato</button><button data-tab="taller">Taller</button><button data-tab="sonido">Sonido</button><button data-tab="conexion">General</button><button data-tab="historial">Historial</button>
+  </nav>
+  <div class="tabs">
+    <section data-tab="gato" class="on"></section>
+    <section data-tab="taller"></section>
+    <section data-tab="sonido"></section>
+    <section data-tab="conexion"></section>
+    <section data-tab="historial"><ul id="histList"></ul></section>
+    <section data-tab="debug">
+      <p class="note">Modo de prueba del prototipo. En el uso normal todo pasa solo, según lo que hace Claude Code.</p>
+      <h4>Estación</h4><div class="row" id="modes"></div>
+      <h4>Eventos</h4>
+      <div class="row">
+        <button data-ev="pensando">Pensando</button><button data-ev="permiso">Pide permiso</button><button data-ev="error">Error</button><button data-ev="listo">Listo</button>
+        <button id="btnSiesta">Siesta</button><button id="btnBostezo">Bostezo</button>
+      </div>
+      <h4>Reacciones</h4>
+      <div class="row">
+        <button id="btnFestejo">Festejo</button><button id="btnCommit">Commit</button><button id="btnTestMal">Tests fallan</button><button id="btnTestBien">Tests pasan</button>
+        <button id="btnImagen">Generar imagen</button><button id="btnUff">Archivo enorme</button><button id="btnDeploy">Deploy</button><button id="btnSkill">Skill</button><button id="btnMemoria">Memoria</button>
+      </div>
+      <h4>Trabajo</h4>
+      <div class="row"><button id="sub">Lanzar subagente</button><button id="hyper">Hyper-foco</button><button id="demo">Demo automática</button></div>
+      <h4>Café</h4>
+      <div class="row"><input type="range" id="dbgCafe" min="0" max="100"><button id="refill">Recargar</button></div>
+      <h4>Plugins <small>(clic para cambiar el estado)</small></h4>
+      <div class="row" id="plugins"></div>
+    </section>
+  </div>
+  <footer><button id="dbgToggle" class="link">Simular / Debug</button><span class="hint">Ctrl + Shift + D</span></footer>
+</aside>
+
+<script src="i18n.js"></script>
+<script>
+'use strict';
+const W = 1344, H = 756;
+const bgc = document.getElementById('bg').getContext('2d');
+const live = document.getElementById('live');
+// la capa viva se dibuja al doble de resolución (o más en pantallas densas) para que los gatos queden nítidos
+const DPR = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
+live.width = W * DPR; live.height = H * DPR;
+let ctx = live.getContext('2d');
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+const liveCtx = ctx;
+let CHAR_K = DPR, CHAR_OX = 0, CHAR_OY = 0;
+const img = new Image();
+img.onload = () => bgc.drawImage(img, 0, 0, W, H);
+img.src = 'assets/taller-recorte.webp';
+
+/* ---------- Estaciones (capa 0: solo coordenadas sobre la imagen) ---------- */
+const STATIONS = {
+  espera: { name: 'Centro', desc: 'En espera, listo para actuar', spot: [690, 565], face: [-0.3, 1], light: [690, 560], hit: [[560, 470, 830, 640]] },
+  codigo: { name: 'Escritorio', desc: 'Código, lectura y documentación', spot: [446, 452], face: [-1, -0.32], light: [350, 330], hit: [[230, 250, 570, 510]] },
+  plan:   { name: 'Pizarra y corcho', desc: 'Planificar, priorizar, ordenar ideas', spot: [778, 462], face: [1, -0.38], light: [800, 200], hit: [[460, 95, 625, 262], [795, 118, 955, 292]] },
+  banco:  { name: 'Banco técnico', desc: 'Pruebas, comandos y armado', spot: [948, 492], face: [0.55, -1], light: [1050, 365], hit: [[890, 220, 1262, 545]] },
+  git:    { name: 'Git en la PC', desc: 'Commits, ramas, merges y pull requests', spot: [446, 452], face: [-1, -0.32], light: [350, 330], hit: [] },   // git se hace en la compu: monitor derecho
+  skill:  { name: 'Mesa de estudio', desc: 'Donde aprende las skills', spot: [490, 533], face: [-0.36, 0.93], light: [440, 560], hit: [[300, 515, 575, 625]] },
+  cafe:   { name: 'Cafetera', desc: 'Recargar café (memoria de trabajo)', spot: [716, 655], face: [1, -0.55], light: [815, 600], hit: [[772, 548, 892, 730]] },
+};
+const HIT_ORDER = ['cafe', 'git', 'banco', 'plan', 'skill', 'codigo', 'espera'];
+const MODE_LABEL = {
+  espera: 'En espera / Listo para actuar', codigo: 'Programando en PC', plan: 'Planificando en pizarra',
+  banco: 'Ajustando en banco técnico', skill: 'Estudiando una skill', git: 'Guardando cambios en Git', cafe: 'Recargando café', pensando: 'Pensando',
+  permiso: 'Esperando tu permiso', error: 'Algo falló', listo: '¡Listo!',
+  dormir: 'Durmiendo la siesta', caricia: 'Ronroneando', bostezo: 'Bostezo y estirón',
+};
+const POSE = {
+  espera:   { lean: 0,    arms: 'rest',  tail: 1.0, sipEvery: 7 },
+  pensando: { lean: 0.1,  arms: 'chin',  tail: 0.8, sipEvery: 9 },
+  codigo:   { lean: 1,    arms: 'type',  tail: 1.5, sipEvery: 11 },
+  skill:    { lean: 0.35, arms: 'rest',  tail: 1.1, sipEvery: 99 },
+  git:      { lean: 0.9,  arms: 'work',  tail: 1.3, sipEvery: 14 },
+  plan:     { lean: 0.35, arms: 'point', tail: 1.2, sipEvery: 12 },
+  banco:    { lean: 1.1,  arms: 'work',  tail: 1.6, sipEvery: 13 },
+  cafe:     { lean: 0.3,  arms: 'pour',  tail: 1.0, sipEvery: 99 },
+  permiso:  { lean: 0.5,  arms: 'tap',   tail: 2.0, sipEvery: 99 },
+  error:    { lean: -0.2, arms: 'rest',  tail: 3.2, sipEvery: 99 },
+  listo:    { lean: -0.1, arms: 'cheer', tail: 2.2, sipEvery: 99 },
+  dormir:   { lean: 0.55, arms: 'sleep', tail: 0.25, sipEvery: 99 },
+  caricia:  { lean: -0.15, arms: 'rest', tail: 2.6, sipEvery: 99 },
+  bostezo:  { lean: -0.3, arms: 'cheer', tail: 1.4, sipEvery: 99 },
+};
+
+/* ---------- Rutinas: lo que hace en cada estación (acciones con duración y peso) ---------- */
+const ROUTINES = {
+  codigo: [['teclear', 3, 5, 4], ['mouse', 2, 3, 2], ['leer', 2.5, 4, 2], ['lupa', 2, 3, 1], ['senalar', 1.4, 2, 1], ['rascar', 1.2, 1.8, 1], ['sorbo', 2.4, 2.8, 1]],
+  plan:   [['marcador', 3, 4.5, 3], ['nota', 2.2, 2.6, 2], ['retroceder', 2.5, 3.5, 1], ['pensar', 2, 3, 1], ['senalar', 1.4, 2, 1]],
+  banco:  [['soldar', 3, 4, 3], ['destornillar', 2, 3, 2], ['inspeccionar', 2, 2.6, 2], ['martillar', 1.6, 2.4, 1], ['medir', 2, 3, 1], ['sorbo', 2.4, 2.8, 1]],
+  skill:  [['estudiar', 8, 12, 5], ['mirar', 2, 3, 1]],
+  git:    [['teclear', 3, 5, 4], ['mouse', 2, 3, 2], ['leer', 2, 3, 1], ['sorbo', 2.4, 2.8, 1]],
+  espera: [['estudiar', 9, 14, 0], ['mirar', 3, 4, 3], ['acicalar', 2, 2.6, 1], ['tamborilear', 2, 3, 2], ['girar', 2.4, 2.8, 1], ['sorbo', 2.6, 3, 2]],
+};
+const ACT_OFF = { teclear: 2, mouse: -4, leer: 6, lupa: 2, retroceder: -34, inspeccionar: -8, marcador: 0, nota: 0, senalar: 2 };
+const ACT_MUG = { sorbo: 1, retroceder: 1, mirar: 1, girar: 1 };
+const TOOL_HINT = { edit: 'teclear', multiedit: 'teclear', write: 'teclear', notebookedit: 'teclear', read: 'leer', grep: 'lupa', glob: 'lupa', webfetch: 'leer', update_plan: 'marcador', todowrite: 'marcador' };
+function pickAct(station, prev) {
+  const list = ROUTINES[station]; if (!list) return null;
+  let pool = list.filter(a => a[0] !== prev), tot = pool.reduce((t, a) => t + a[3], 0), r = Math.random() * tot;
+  for (const a of pool) { r -= a[3]; if (r <= 0) return { n: a[0], d: a[1] + Math.random() * (a[2] - a[1]), t: 0 }; }
+  return { n: pool[0][0], d: pool[0][1], t: 0 };
+}
+
+/* ---------- Onomatopeyas ---------- */
+const WORDS = {
+  teclear: ['tac', 'tac tac', 'clac', 'tiki tiki'], mouse: ['clic', 'clic clic'], leer: ['hmm…', 'mmm', 'ajá'], lupa: ['¡ajá!', 'hmm', '¡te vi!'],
+  senalar: ['¡ahí!', '¡eso!'], rascar: ['mmm…', '¿?'], marcador: ['zas', 'fiuu', '¡pim!'], retroceder: ['hmm…', 'mmm'],
+  pensar: ['…', '¿?', 'hmm'], soldar: ['zzt', 'bzzt', 'tss'], destornillar: ['ñic', 'ric ric', 'cric'], inspeccionar: ['¡ajá!', 'mmm', 'ojo…'],
+  medir: ['pip', 'bip bip'], sorbo: ['slurp', 'ahh'], acicalar: ['lam lam'], tamborilear: ['tic tic tic', 'tap tap'], girar: ['wiii'],
+  error: ['¡grr!', '¡ups!', '¡fsss!'], permiso: ['¿puedo?', '¡eh!', '¿dale?'], listo: ['¡listo!', '¡ya está!', '¡joya!'], caricia: ['prrr', 'rrrr'],
+  pensando: ['¿?', 'hmm', '…'], cafe: ['glu glu', 'mmm café'], bostezo: ['¡aaauh!'],
+};
+function popWord(x, y, text, col = '#fff4dc', size = 15) {
+  text = tr(text);
+  particles.push({ k: 'word', x, y, text, col, size, rot: (Math.random() - 0.5) * 0.35, life: 1.15, max: 1.15 });
+}
+function popStars(x, y, n, col = '255,230,150', spread = 14) {
+  for (let i = 0; i < n; i++) particles.push({ k: 'star', x: x + (Math.random() - 0.5) * spread, y: y + (Math.random() - 0.5) * spread, vx: (Math.random() - 0.5) * 40, vy: -10 - Math.random() * 30, col, r: 2 + Math.random() * 2.5, life: 0.6 + Math.random() * 0.4, max: 1 });
+}
+function catHead(c) { const s = c.drawScale || 1, fl = Math.cos(c.a + (c.swivel || 0)) < 0 ? -1 : 1; return [c.x + fl * 22 * s, c.y - 128 * s]; }
+
+/* ---------- Plugins: familias con un LED en el estante metálico ---------- */
+const PLUGINS = [
+  { id: 'github', name: 'GitHub / Git',            st: 'git', led: [672, 179], keys: ['github', 'gitlab', 'git'] },
+  { id: 'docs',   name: 'Docs · Context7 · Notion', st: 'codigo', led: [733, 182], keys: ['docs', 'context7', 'notion', 'confluence'] },
+  { id: 'web',    name: 'Navegador · Playwright',  st: 'codigo', led: [671, 218], keys: ['browser', 'playwright', 'chrome', 'websearch', 'webfetch', 'firecrawl', 'brightdata'] },
+  { id: 'datos',  name: 'Supabase · Postgres',     st: 'codigo', led: [733, 238], keys: ['supabase', 'postgres', 'sql', 'mongo', 'db_'] },
+  { id: 'figma',  name: 'Figma',                   st: 'plan',   led: [662, 158], keys: ['figma', 'design'] },
+  { id: 'tareas', name: 'Linear · Jira · Asana',    st: 'plan',   led: [719, 166], keys: ['linear', 'jira', 'asana', 'trello'] },
+  { id: 'mail',   name: 'Gmail · Slack',           st: 'espera', led: [659, 196], keys: ['gmail', 'slack', 'mail', 'discord'] },
+  { id: 'sentry', name: 'Sentry',                  st: 'banco',  led: [716, 214], keys: ['sentry', 'datadog'] },
+  { id: '3d',     name: 'Blender · Unreal',        st: 'banco',  led: [745, 210], keys: ['blender', 'unreal'] },
+  { id: 'ci',     name: 'CI · Tareas programadas', st: 'banco',  led: [745, 160], keys: ['schedule', 'cron', 'ci', 'actions'] },
+];
+const PSTATE = { idle: 'En reposo', activo: 'Trabajando', ok: 'Conectado', error: 'Error', off: 'Sin conexión' };
+const PCOLOR = { idle: '#8a6a3a', activo: '#ffb347', ok: '#7fd36a', error: '#ff5a4a', off: '#555' };
+PLUGINS.forEach(p => p.state = 'idle');
+PLUGINS.find(p => p.id === 'mail').state = 'ok';
+PLUGINS.find(p => p.id === 'datos').state = 'ok';
+PLUGINS.find(p => p.id === '3d').state = 'off';
+
+/* ---------- Personaje principal ---------- */
+let cat = {
+  x: 690, y: 565, vx: 0, vy: 0, a: Math.PI / 2, spin: 0, wheel: 0,
+  mode: 'espera', station: 'espera', prevWork: 'espera', detalle: '',
+  lean: 0, blink: 0, blinkT: 2, sip: 0, sipT: 4, sipping: false, coffee: 1,
+  ear: 0, earT: 3, armPh: 0, tailPh: 0, err: 0, modeT: 0, hyper: false, look: 0,
+  pal: { body: '#26262e', shade: '#1b1b21', high: '#3e3e4c', eye: '#b8ee4e', inner: '#5d4252', collar: '#a8743a', led: '#ffd27a' },
+};
+// 'cat' es el gato que se está actualizando ahora; CAT1 es el principal y CAT2 el de una segunda charla
+const CAT1 = cat;
+let CAT2 = null;
+const allCats = () => (CAT2 ? [CAT1, CAT2] : [CAT1]);
+let eachCat = fn => fn();
+const spotOf = (c, k) => (c.spots && c.spots[k]) || STATIONS[k].spot;
+const subs = [];
+let subQueue = 0;
+const particles = [];
+const act = { espera: 0, codigo: 0, plan: 0, banco: 0, skill: 0, git: 0, cafe: 0 };
+let T = 0;
+
+function setMode(m, detalle) {
+  if (!MODE_LABEL[m]) return;
+  if (detalle !== undefined) cat.detalle = detalle;
+  if (['codigo', 'plan', 'banco', 'espera', 'skill', 'git'].includes(m)) cat.prevWork = m;
+  if (['caricia', 'bostezo'].includes(m) && !['caricia', 'bostezo', 'dormir'].includes(cat.mode)) cat.backTo = cat.mode;
+  if (['caricia', 'bostezo'].includes(m) && cat.mode === 'dormir') cat.backTo = 'espera';
+  if (cat.mode === 'dormir' && m !== 'dormir' && window.EXTRA) EXTRA.sfx && EXTRA.sfx('pop');
+  if (WORDS[m] && m !== cat.mode) { const [hx, hy] = catHead(cat); popWord(hx, hy, WORDS[m][(Math.random() * WORDS[m].length) | 0], m === 'error' ? '#ffb0a0' : '#fff4dc', 17); }
+  if (m === 'listo') popStars(cat.x, cat.y - 120, 14, '255,230,150', 50);
+  cat.mode = m; cat.modeT = 0;
+  if (STATIONS[m]) cat.station = m;
+  if (m === 'permiso' || m === 'pensando' || m === 'dormir') cat.station = 'espera';
+  if (m === 'error') cat.err = 2.6;
+  if (m === 'listo') cat.spin = 0.0001;
+  refreshUI();
+}
+
+/* ---------- Utilidades de dibujo ---------- */
+const OUT = '#1e1517';
+const LW = 0.8;   // grosor relativo del contorno
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function angLerp(a, b, t) { let d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + d * t; }
+function E(x, y, rx, ry, fill, lw = 2.2, rot = 0) {
+  ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw * LW; ctx.strokeStyle = OUT; ctx.stroke(); }
+}
+function RR(x, y, w, h, r, fill, lw = 2.2) {
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw * LW; ctx.strokeStyle = OUT; ctx.stroke(); }
+}
+function poly(pts, fill, lw = 2.2) {
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (lw) { ctx.lineWidth = lw * LW; ctx.strokeStyle = OUT; ctx.stroke(); }
+}
+function limb(x1, y1, cx, cy, x2, y2, w, col) {
+  ctx.lineCap = 'round';
+  for (const [lw, c] of [[w + 3.4 * LW, OUT], [w, col]]) {
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2);
+    ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.stroke();
+  }
+  E(x2, y2, w * 0.62, w * 0.55, col, 1.8);
+}
+function tailPath(pts, w, col) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [lw, c] of [[w + 3.4 * LW, OUT], [w, col]]) {
+    ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
+    ctx.bezierCurveTo(pts[2], pts[3], pts[4], pts[5], pts[6], pts[7]);
+    ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.stroke();
+  }
+}
+function mug(x, y, tilt, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(s, s);
+  ctx.beginPath(); ctx.arc(6.5, 0, 4.2, -1.3, 1.3); ctx.lineWidth = 4.6; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.lineWidth = 2.2; ctx.strokeStyle = '#efe6d4'; ctx.stroke();
+  RR(-6.5, -7, 13, 14, 2.5, '#efe6d4', 1.8);
+  ctx.fillStyle = '#c0663a'; ctx.fillRect(-5.6, -1.5, 11.2, 3);
+  E(0, -7, 6, 1.6, '#4a2c1a', 1.2);
+  ctx.restore();
+}
+
+/* ---------- Herramientas en la pata (eje local: +x hacia adelante) ---------- */
+function prop(name, x, y, ang) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  let tip = [0, 0];
+  const stick = (x1, x2, w, col) => { ctx.lineCap = 'round'; for (const [lw, c] of [[w + 3, OUT], [w, col]]) { ctx.beginPath(); ctx.moveTo(x1, 0); ctx.lineTo(x2, 0); ctx.lineWidth = lw; ctx.strokeStyle = c; ctx.stroke(); } };
+  if (name === 'lupa') { stick(-2, 10, 3, '#8a5a3a'); E(17, 0, 7, 7, 'rgba(170,215,235,.55)', 2.2); tip = [17, 0]; }
+  if (name === 'marcador') { stick(-3, 11, 4, '#3f6fb5'); stick(11, 14, 2.4, '#1d2a44'); tip = [15, 0]; }
+  if (name === 'nota') { RR(0, -14, 13, 13, 1, '#f3d36b', 1.4); tip = [6, -8]; }
+  if (name === 'soldador') { stick(-4, 8, 4.5, '#c0663a'); stick(8, 22, 1.8, '#b9bec6'); E(23, 0, 1.6, 1.6, '#ff8a3a', 0); tip = [24, 0]; }
+  if (name === 'destornillador') {
+    stick(-4, 7, 5, '#d14a3a');
+    ctx.strokeStyle = 'rgba(255,230,200,.7)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) { const yy = ((T * 30 + i * 2.3) % 7) - 3.5; ctx.beginPath(); ctx.moveTo(-3, yy * 0.6); ctx.lineTo(6, yy * 0.6); ctx.stroke(); }
+    stick(7, 20, 1.8, '#c9ced6'); tip = [21, 0];
+  }
+  if (name === 'pieza') { RR(-2, -7, 15, 10, 1.5, '#2f7d4a', 1.6); for (const xx of [1, 5, 9]) E(xx, -2, 1.1, 1.1, '#e7c27a', 0); tip = [6, -2]; }
+  if (name === 'martillo') { stick(-2, 16, 3.5, '#9a6b43'); RR(14, -7, 8, 14, 1.5, '#7a808a', 1.8); tip = [18, 7]; }
+  if (name === 'laser') { stick(-3, 10, 3.6, '#2d2f36'); E(11, 0, 1.8, 1.8, '#ff4a3a', 0); tip = [12, 0]; }
+  if (name === 'pinza') { stick(-2, 12, 2.4, '#9aa0aa'); ctx.save(); ctx.rotate(0.25); stick(0, 12, 2.4, '#9aa0aa'); ctx.restore(); tip = [12, 1]; }
+  if (name === 'punta') { stick(-2, 6, 4, '#c8423a'); stick(6, 16, 1.4, '#c9ced6'); tip = [17, 0]; }
+  const m = ctx.getTransform();
+  ctx.restore();
+  return [tip[0] * Math.cos(ang) - tip[1] * Math.sin(ang) + x, tip[0] * Math.sin(ang) + tip[1] * Math.cos(ang) + y];
+}
+
+/* ---------- Pose de trabajo de perfil según la acción ---------- */
+function actPose(c, ty, bx, hx0, hy0) {
+  const a = c.act; if (!a) return null;
+  const f = T * (c.hyper ? 1.6 : 1) + (c.phOff || 0), p = clamp(a.t / a.d, 0, 1);
+  const o = { hdx: 0, hdy: 0, ex: 14, ey: ty + 6, far: null, prop: null, pa: 0, mug: !!ACT_MUG[a.n] };
+  const H = () => [hx0 + o.hdx, hy0 + o.hdy];
+  switch (a.n) {
+    case 'teclear': o.hdx = 3; o.hdy = 3; o.px = 28 + Math.sin(f * 16) * 1.5; o.py = -62 - Math.abs(Math.sin(f * 15)) * 4;
+      o.far = [21 + Math.sin(f * 15 + 1.5) * 1.5, -63 - Math.abs(Math.sin(f * 15 + 1.6)) * 4]; break;
+    case 'mouse': o.hdx = 2; o.px = 36 + Math.sin(f * 2.6) * 3; o.py = -58 + Math.cos(f * 4.3) * 1.5; o.ex = 18; break;
+    case 'leer': { o.hdx = 7; o.hdy = 2; const [hx, hy] = H(); o.px = hx + 10; o.py = hy + 15; o.ex = bx + 18; o.ey = ty - 2; break; }
+    case 'lupa': { o.hdx = 4; const [, hy] = H(); o.px = 34; o.py = hy + 6; o.ex = 22; o.ey = ty - 8; o.prop = 'lupa'; o.pa = -0.25 + Math.sin(f * 1.5) * 0.15; break; }
+    case 'senalar': o.hdy = -2; o.px = 42; o.py = ty - 44 + Math.sin(f * 7) * 2; o.ex = 24; o.ey = ty - 14; break;
+    case 'rascar': { o.hdy = 2; const [hx, hy] = H(); o.px = hx - 3; o.py = hy - 15 + Math.sin(f * 16) * 2.5; o.ex = bx + 18; o.ey = hy + 4; c.eyesTmp = 'squint'; break; }
+    case 'marcador': o.hdy = -6; o.px = 34 + Math.sin(f * 3) * 1.5; o.py = ty - 46 + Math.sin(f * 4) * 1.5; o.ex = 22; o.ey = ty - 16; o.prop = 'laser'; o.pa = -0.85; break;
+    case 'nota': {
+      o.hdy = -4;
+      if (p < 0.45) { o.px = 26; o.py = ty - 22; o.prop = 'nota'; }
+      else if (p < 0.6) { const k = (p - 0.45) / 0.15; o.px = 26 - k * 8; o.py = ty - 22 - k * 30; o.ex = 14; o.ey = ty - 10; o.prop = 'nota'; o.pa = -k; }
+      else { const k = Math.min(1, (p - 0.6) / 0.12); o.px = 18 + k * 26; o.py = ty - 52 - k * 6; o.ex = 22; o.ey = ty - 20; }
+      break;
+    }
+    case 'retroceder': o.hdy = -5; break;
+    case 'pensar': { o.hdy = -4; const [hx, hy] = H(); o.px = hx + 11; o.py = hy + 16; o.ex = bx + 18; o.ey = ty; break; }
+    case 'soldar': o.hdx = 4; o.hdy = 3; o.px = 36; o.py = -68 + Math.sin(f * 9) * 1; o.prop = 'soldador'; o.pa = 0.9; o.far = [30, -63]; break;
+    case 'destornillar': o.hdx = 3; o.hdy = 3; o.px = 36 + Math.sin(f * 14) * 1; o.py = -66; o.prop = 'destornillador'; o.pa = 1.15; o.far = [29, -62]; break;
+    case 'inspeccionar': { o.hdx = 1; o.hdy = -1; const [hx, hy] = H(); o.px = hx + 24; o.py = hy + 4 + Math.sin(f * 2) * 2; o.ex = 24; o.ey = ty - 10; o.prop = 'pieza'; o.pa = -0.15 + Math.sin(f * 1.7) * 0.25; break; }
+    case 'martillar': { const h = (f * 2.2) % 1, lift = h < 0.72 ? ease(h / 0.72) : 1 - (h - 0.72) / 0.28; o.hdx = 3; o.hdy = 2; o.px = 36 - lift * 5; o.py = -62 - lift * 24; o.ex = 22; o.ey = ty - 4 - lift * 10; o.prop = 'martillo'; o.pa = -0.3 - lift * 1.1; o.far = [30, -60]; break; }
+    case 'medir': o.hdx = 3; o.hdy = 2; o.px = 37 + Math.sin(f * 3) * 2; o.py = -62; o.prop = 'punta'; o.pa = 0.8; o.far = [24, -66]; break;
+    default: return o.mug ? o : null;
+  }
+  return o;
+}
+
+/* ---------- Pose de trabajo de espaldas (patas sobre la mesa, delante de la cabeza) ---------- */
+function backWork(c) {
+  const a = c.act; if (!a) return null;
+  const f = T * (c.hyper ? 1.6 : 1) + (c.phOff || 0);
+  const up = -Math.PI / 2;
+  switch (a.n) {
+    case 'teclear': return { l: [-14, -114 - Math.abs(Math.sin(f * 15)) * 4], r: [14, -114 - Math.abs(Math.sin(f * 15 + 1.6)) * 4] };
+    case 'mouse': return { l: [-16, -112], r: [22 + Math.sin(f * 2.6) * 3, -114 + Math.cos(f * 4) * 1.5] };
+    case 'soldar': return { l: [18, -127], r: [52, -138 + Math.sin(f * 9)], prop: 'soldador', pa: Math.PI + 0.35, lprop: 'pinza', lpa: -0.2, work: 1 };
+    case 'destornillar': return { l: [18, -126], r: [50 + Math.sin(f * 14), -140], prop: 'destornillador', pa: Math.PI + 0.45, work: 1 };
+    case 'medir': return { l: [16, -128], r: [52, -136], prop: 'punta', pa: Math.PI + 0.3, lprop: 'punta', lpa: -0.15, work: 1 };
+    case 'martillar': { const h = (f * 2.2) % 1, lift = h < 0.72 ? ease(h / 0.72) : 1 - (h - 0.72) / 0.28;
+      return { l: [16, -126], r: [44, -134 - lift * 24], prop: 'martillo', pa: Math.PI + 0.4 + lift * 0.9, work: 1 }; }
+    case 'inspeccionar': return { l: [-22, -116], r: [36, -150 + Math.sin(f * 2) * 2], prop: 'pieza', pa: -0.2 + Math.sin(f * 1.7) * 0.25 };
+    case 'lupa': return { l: [18, -127], r: [50, -140], prop: 'lupa', pa: Math.PI + 0.3, work: 1 };
+    default: return null;
+  }
+}
+
+/* ---------- Silla ---------- */
+function drawBase(phi, mini) {
+  const R = 30, spokes = [];
+  for (let i = 0; i < 5; i++) {
+    const a = phi + i * Math.PI * 2 / 5;
+    spokes.push([Math.cos(a) * R, Math.sin(a) * 11 - 2]);
+  }
+  spokes.sort((p, q) => p[1] - q[1]);
+  ctx.lineCap = 'round';
+  for (const [ex, ey] of spokes) {
+    ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(ex, ey);
+    ctx.lineWidth = 7; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.lineWidth = 4; ctx.strokeStyle = mini ? '#59595f' : '#3b3b44'; ctx.stroke();
+    E(ex, ey + 3, 4.8, 3.8, '#141416', 1.6);
+  }
+  RR(-3.2, -38, 6.4, 34, 2, '#6d6d78', 1.8);
+}
+
+/* ---------- Gato: vista de frente ---------- */
+function drawFront(c, P) {
+  c.tipLocal = null;
+  const L = c.lean, pal = c.pal, t = T;
+  const tailAmp = P.tail, sway = Math.sin(c.tailPh) * 6 * tailAmp + (c.tailLag || 0);
+  const puff = c.err > 0 ? 3 : 0;
+  // respaldo
+  RR(-25, -114, 50, 66, 13, '#4b505e'); RR(-19, -106, 38, 50, 9, null, 0);
+  ctx.strokeStyle = '#5d6372'; ctx.lineWidth = 1.5; ctx.stroke();
+  // cola (detrás, al costado)
+  tailPath([-15, -50, -50, -54, -40 + sway * 0.4, -18, -52 + sway, -4], 6.5 + puff, pal.body);
+  // asiento
+  E(0, -42, 30, 11, '#555a68');
+  // muslos y torso
+  E(-11, -49, 12, 8, pal.body); E(11, -49, 12, 8, pal.body);
+  const ty = -68 + L * 3;
+  E(0, ty, 20, 24, pal.body);
+  E(5, ty + 2, 13, 19, pal.shade, 0);
+  E(-9, ty - 8, 4.5, 9, pal.high, 0);
+  ctx.strokeStyle = '#3d4d56'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-13, ty - 15); ctx.lineTo(0, ty + 6); ctx.lineTo(13, ty - 15); ctx.stroke();
+  ctx.strokeStyle = '#6aa9a6'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, ty + 7); ctx.lineTo(0, ty + 16); ctx.stroke();
+  E(-11, -37, 7, 4.5, pal.body); E(11, -37, 7, 4.5, pal.body);
+  // brazo izquierdo
+  const ap = c.armPh;
+  const study = c.act && c.act.n === 'estudiar' && (c.mode === 'espera' || c.mode === 'skill');
+  if (study) limb(-16, ty - 10, -28, ty + 2, -21, ty - 7, 6.5, pal.body);
+  else if (P.arms === 'tap') limb(-16, ty - 10, -30, ty - 18, -20, ty - 30 + Math.abs(Math.sin(ap * 0.8)) * -6, 6.5, pal.body);
+  else if (P.arms === 'cheer') limb(-16, ty - 10, -32, ty - 30, -26, ty - 46, 6.5, pal.body);
+  else if (P.arms === 'chin') limb(-16, ty - 10, -14, ty + 4, -6, ty - 22, 6.5, pal.body);
+  else if (c.act && c.act.n === 'acicalar') limb(-16, ty - 10, -24, ty - 2, -4 + c.look * 2, -88 + L * 7 + Math.sin(T * 9) * 2, 6.5, pal.body);
+  else if (c.act && c.act.n === 'tamborilear') limb(-16, ty - 10, -26, ty + 2, -24, -54 - Math.abs(Math.sin(T * 11)) * 4, 6.5, pal.body);
+  else limb(-16, ty - 10, -22, ty + 4, -12, -55 + Math.sin(ap) * (P.arms === 'type' ? 2 : 0), 6.5, pal.body);
+  // collar
+  RR(-12, ty - 21, 24, 5, 2, pal.collar, 1.5); E(0, ty - 18.5, 1.9, 1.9, pal.led, 0);
+  // cabeza
+  const hx = c.look * 2 + (c.mode === 'dormir' ? 5 : 0), hy = -100 + L * 7 - ease(c.sip) * 2 + (c.mode === 'dormir' ? 4 : 0) + (P.arms === 'type' ? Math.sin(c.armPh * 0.5) * 0.8 : 0);
+  drawHead(c, hx, hy, true);
+  if (study) { drawStudy(c, ty, hx, hy); return; }
+  // brazo derecho + taza: el codo se abre y la taza sube hasta la boca
+  const s = ease(c.sip);
+  let px = lerp(25, 6, s), py = lerp(ty + 4, hy + 11, s), tilt = lerp(0, -0.85, s);
+  let ex = lerp(30, 30, s), ey = lerp(ty + 2, ty - 14, s);
+  if (P.arms === 'cheer') { px = 26; py = ty - 48; tilt = 0.15; ex = 32; ey = ty - 24; }
+  if (P.arms === 'pour') { px = 36; py = ty - 14; tilt = 0.25; }
+  if (c.err > 0) { px += Math.sin(t * 40) * 1.2; }
+  limb(16, ty - 10, ex, ey, px + 3, py + 5, 6.5, pal.body);
+  if (c.hasMug) { mug(px, py - 1, tilt); c.mugLocal = [px - 2 * s, py - 8]; } else c.mugLocal = null;
+  if (c.paper) { RR(px + 2, py - 10, 11, 13, 1, '#f6f1e4', 1.4); }
+}
+
+/* ---------- Estudiando: libro abierto, anteojitos y páginas que pasan ---------- */
+function drawStudy(c, ty, hx, hy) {
+  const pal = c.pal, a = c.act, by = ty - 4;
+  limb(16, ty - 10, 28, ty + 2, 21, by - 3, 6.5, pal.body);
+  // tapas y hojas (un poco inclinado hacia el gato)
+  RR(-25, by - 13, 50, 25, 3, a.tapa || '#7a4a3a', 2);
+  poly([[-23, by - 11], [-1, by - 8], [-1, by + 9], [-23, by + 7]], '#f6f1e4', 1.6);
+  poly([[23, by - 11], [1, by - 8], [1, by + 9], [23, by + 7]], '#efe8d8', 1.6);
+  ctx.strokeStyle = 'rgba(90,80,70,.45)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    const yy = by - 5 + i * 3.6;
+    ctx.beginPath(); ctx.moveTo(-19, yy - 1.5); ctx.lineTo(-5 - (i === 3 ? 6 : 0), yy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(5, yy); ctx.lineTo(19 - (i === 1 ? 7 : 0), yy - 1.5); ctx.stroke();
+  }
+  // la hoja que se da vuelta
+  const f = a.t % 3.4;
+  if (f < 0.5) {
+    const k = ease(f / 0.5), xe = lerp(22, -22, k), lift = Math.sin(k * Math.PI) * 7;
+    poly([[1, by - 8], [xe, by - 11 - lift], [xe, by + 7 - lift], [1, by + 9]], '#fffaf0', 1.4);
+  }
+  // patitas sosteniendo el libro
+  E(-21, by - 3, 4.2, 3.6, pal.body, 1.8); E(21, by - 3, 4.2, 3.6, pal.body, 1.8);
+  // anteojitos de lectura
+  const lk = c.look * 1.6;
+  ctx.strokeStyle = '#d6b36a'; ctx.lineWidth = 1.8;
+  for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(hx + sd * 8.5 + lk, hy - 1, 7.2, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(hx - 1.5 + lk, hy - 2); ctx.quadraticCurveTo(hx + lk, hy - 4.5, hx + 1.5 + lk, hy - 2); ctx.stroke();
+  c.mugLocal = null;
+}
+
+/* ---------- Gato: vista de perfil (mirando hacia +x) ---------- */
+function drawSide(c, P) {
+  const L = c.lean, pal = c.pal, ap = c.armPh, amp = c.armAmp || 1;
+  const sway = Math.sin(c.tailPh) * 6 * P.tail - (c.tailLag || 0);
+  const puff = c.err > 0 ? 3 : 0;
+  const s = ease(c.sip);
+  // respaldo (detrás) y cola
+  RR(-27, -114, 12, 68, 6, '#4b505e');
+  tailPath([-18, -46, -36, -42, -30 + sway * 0.4, -18, -42 + sway, -4], 6.5 + puff, pal.body);
+  E(0, -42, 28, 8, '#555a68');
+  // cuerpo
+  const ty = -68 + L * 2, bx = -3 + L * 5;
+  c.eyesTmp = null;
+  const A = actPose(c, ty, bx, 6 + L * 9, -100 + L * 6);
+  if (A && A.far) limb(bx - 1, ty - 12, bx + 10, ty + 6, A.far[0], A.far[1], 6, pal.shade);
+  E(6, -49, 15, 8, pal.body);
+  E(19, -40, 7, 4.5, pal.body);
+  E(bx, ty, 16, 23, pal.body, 2.2, L * 0.18);
+  E(bx - 5, ty + 2, 8, 18, pal.shade, 0, L * 0.18);
+  RR(bx - 4, ty - 21, 15, 5, 2, pal.collar, 1.5); E(bx + 9, ty - 18.5, 1.7, 1.7, pal.led, 0);
+  // cabeza de perfil
+  const hx = 6 + L * 9 - s * 2 + (A ? A.hdx : 0), hy = -100 + L * 6 - s * 3 + (A ? A.hdy : 0);
+  for (const [a, b, d] of [[-11, -6, 2], [0, 6, 11]]) {
+    poly([[hx + a, hy - 10], [hx + b, hy - 32 - (d > 5 && c.err > 0 ? -12 : 0)], [hx + d, hy - 13]], pal.body, 2.2);
+  }
+  poly([[hx + 2, hy - 13], [hx + 6, hy - 27], [hx + 9, hy - 13]], pal.inner, 0);
+  E(hx, hy, 18, 16.5, pal.body);
+  E(hx + 14, hy + 4, 8, 6, pal.body, 2);
+  E(hx - 4, hy + 2, 9, 11, pal.shade, 0);
+  ctx.beginPath(); ctx.arc(hx - 2, hy - 1, 13, Math.PI * 1.1, Math.PI * 1.5);
+  ctx.strokeStyle = pal.high; ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.stroke();
+  E(hx + 21.5, hy + 1.5, 2, 1.6, '#4a3440', 0);
+  const bl = 1 - c.blink;
+  if (c.eyesTmp === 'squint' && (!c.eyes || c.eyes === 'open')) {
+    ctx.beginPath(); ctx.moveTo(hx + 5, hy - 3); ctx.lineTo(hx + 13, hy - 1); ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+  } else if (c.eyes && c.eyes !== 'open') {
+    ctx.beginPath(); ctx.arc(hx + 9, hy - 3, 4, Math.PI * 0.2, Math.PI * 0.8); ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.stroke();
+  } else E(hx + 9, hy - 2, 4.6, 4.6 * bl + 0.1, pal.eye, 1.5);
+  if (bl > 0.2 && (!c.eyes || c.eyes === 'open') && c.eyesTmp !== 'squint') { E(hx + 10.5, hy - 2, 1.2, 3.6 * bl, '#111', 0); E(hx + 11, hy - 4, 1, 1, '#fff', 0); }
+  ctx.beginPath(); ctx.moveTo(hx + 3, hy - 9); ctx.lineTo(hx + 14, hy - 6.5 + (c.hyper ? 1.5 : 0));
+  ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(205,205,215,.55)'; ctx.lineWidth = 0.8;
+  for (const k of [-2, 2]) { ctx.beginPath(); ctx.moveTo(hx + 16, hy + 5); ctx.lineTo(hx + 32, hy + 4 + k); ctx.stroke(); }
+  // brazo cercano: si hay una acción de trabajo, manda ella
+  c.tipLocal = null;
+  if (A && A.px !== undefined) {
+    limb(bx + 4, ty - 10, A.ex, A.ey, A.px, A.py + 4, 6.5, pal.body);
+    if (A.prop) c.tipLocal = prop(A.prop, A.px + 2, A.py + 2, A.pa);
+    c.mugLocal = null;
+    if (c.paper) RR(A.px + 2, A.py - 10, 11, 13, 1, '#f6f1e4', 1.4);
+    return;
+  }
+  let px = 24, py = -58, exx = 12, eyy = ty + 6;
+  if (P.arms === 'type' || P.arms === 'work') { px = 26 + L * 4; py = -62 + Math.sin(ap) * 2.5 * amp; }
+  if (P.arms === 'point') { px = 34; py = ty - 40 + Math.sin(ap * 0.5) * 3; exx = 22; eyy = ty - 10; }
+  if (P.arms === 'tap') { px = 32; py = ty - 26 - Math.abs(Math.sin(ap * 0.8)) * 6; exx = 20; eyy = ty - 4; }
+  if (P.arms === 'pour') { px = 38; py = ty - 14; exx = 22; eyy = ty - 2; }
+  if (P.arms === 'cheer') { px = 16; py = ty - 52; exx = 20; eyy = ty - 24; }
+  if (P.arms === 'chin') { px = hx + 10; py = hy + 14; exx = 18; eyy = ty + 2; }
+  let tilt = 0;
+  if (c.hasMug && s > 0.01) { px = lerp(px, hx + 22, s); py = lerp(py, hy + 10, s); exx = lerp(exx, 20, s); eyy = lerp(eyy, ty - 8, s); tilt = lerp(0, -0.9, s); }
+  limb(bx + 4, ty - 10, exx, eyy, px, py + 4, 6.5, pal.body);
+  c.mugLocal = null;
+  if (c.hasMug && !((P.arms === 'type' || P.arms === 'work') && s < 0.05)) {
+    mug(px + 3, py - 1, tilt); c.mugLocal = [px + 2, py - 8];
+  }
+  if (c.paper) RR(px + 2, py - 10, 11, 13, 1, '#f6f1e4', 1.4);
+}
+
+/* ---------- Gato: vista de espaldas ---------- */
+function drawBack(c, P) {
+  const L = c.lean, pal = c.pal, ap = c.armPh;
+  c.tipLocal = null;
+  const BW = backWork(c);
+  if (BW) {
+    const sway = Math.sin(c.tailPh) * 7 * P.tail, hx = 3 + L * 3, hy = -122 + L * 2;
+    E(0, -42, 30, 11, '#555a68');
+    // la pieza de trabajo sobre la mesa, entre las patas
+    if (BW.work) { RR(20, -142, 26, 13, 2, '#2f7d4a', 1.8); for (const xx of [25, 31, 37]) E(xx, -135, 1.5, 1.5, '#e7c27a', 0); E(41, -138, 2, 2, '#c8423a', 0); }
+    // brazos: salen por los costados del respaldo y apoyan sobre la mesa
+    // brazos hacia adelante (lejos de la cámara): se dibujan ANTES del cuerpo, así salen de los hombros
+    const lh = BW.work ? [Math.max(BW.l[0], 24), BW.l[1]] : BW.l;
+    limb(-12, -112, -16, -124, lh[0], lh[1], 6, pal.shade);
+    limb(12, -112, 22, -122, BW.r[0], BW.r[1], 6, pal.body);
+    if (BW.lprop) prop(BW.lprop, lh[0], lh[1], BW.lpa);
+    c.tipLocal = BW.prop ? prop(BW.prop, BW.r[0], BW.r[1], BW.pa) : null;
+    // hombros asomando sobre el respaldo
+    E(0, -112, 21, 11, pal.body, 2.2);
+    RR(-25, -114, 50, 66, 13, '#4b505e');
+    RR(-19, -106, 38, 50, 9, null, 0); ctx.strokeStyle = '#5d6372'; ctx.lineWidth = 1.5; ctx.stroke();
+    drawHead(c, hx - (BW.work ? 6 : 0), hy - 4, false);
+    c.mugLocal = null;
+    tailPath([0, -50, 8, -34, -10 + sway * 0.5, -22, -4 + sway, -4], 6.5, pal.body);
+    return;
+  }
+  const sway = Math.sin(c.tailPh) * 7 * P.tail + (c.tailLag || 0) * 0.8;
+  const puff = c.err > 0 ? 3 : 0;
+  const s = ease(c.sip);
+  const hx = 3 + L * 4, hy = -124 - L * 3 - s * 3;
+  E(0, -42, 30, 11, '#555a68');
+  // brazos (codos asomando a los costados)
+  const ty = -78, amp = c.armAmp || 1;
+  let lb = 0, rb = 0;
+  if (P.arms === 'type') { lb = Math.sin(ap) * 3 * amp; rb = Math.sin(ap + Math.PI) * 3 * amp; }
+  if (P.arms === 'work') { lb = Math.sin(ap * 0.7) * 5 * amp; rb = Math.sin(ap * 0.7 + 2) * 5 * amp; }
+  limb(-15, ty - 14, -31, ty + lb, -14 + L * 3, ty - 24 + lb, 6.5, pal.body);
+  let mx = 31, my = ty - 2;
+  const sipping = c.hasMug && s > 0.02;
+  if (P.arms === 'point') {
+    limb(15, ty - 14, 26, ty - 30, 34, ty - 52 + Math.sin(ap * 0.5) * 4 * amp, 6.5, pal.body);
+  } else if (P.arms === 'pour') {
+    limb(15, ty - 14, 34, ty - 10, 42, ty - 22, 6.5, pal.body); mx = 44; my = ty - 28;
+  } else if (sipping) {
+    // la taza sube por el costado de la cabeza y queda medio tapada por ella
+    mx = lerp(31, hx + 13, s); my = lerp(ty - 2, hy + 9, s);
+    limb(15, ty - 14, lerp(32, 30, s), lerp(ty, ty - 16, s), mx - 1, my + 6, 6.5, pal.body);
+    mug(mx, my, lerp(0, -0.7, s));
+  } else if (!c.hasMug || P.arms === 'type' || P.arms === 'work') {
+    limb(15, ty - 14, 31, ty + rb, 14 + L * 3, ty - 24 + rb, 6.5, pal.body);
+  }
+  // cabeza
+  drawHead(c, hx, hy, false);
+  // respaldo encima del cuerpo
+  RR(-25, -114, 50, 66, 13, '#4b505e');
+  RR(-19, -106, 38, 50, 9, null, 0); ctx.strokeStyle = '#5d6372'; ctx.lineWidth = 1.5; ctx.stroke();
+  E(-12, -100, 3, 8, '#5f6575', 0);
+  // taza en la mano libre (si no está tipeando)
+  c.mugLocal = null;
+  if (sipping) c.mugLocal = [mx, my - 7];
+  else if (c.hasMug && !(P.arms === 'type' || P.arms === 'work')) {
+    if (P.arms !== 'point' && P.arms !== 'pour') limb(15, ty - 14, 32, ty, mx - 2, my + 6, 6.5, pal.body);
+    mug(mx, my, 0); c.mugLocal = [mx, my - 7];
+  }
+  if (c.paper) RR(30, ty - 20, 11, 13, 1, '#f6f1e4', 1.4);
+  // cola colgando del asiento
+  tailPath([0, -50, 8, -34, -10 + sway * 0.5, -22, -4 + sway, -4], 6.5 + puff, pal.body);
+}
+
+function drawHead(c, hx, hy, front) {
+  const pal = c.pal, back = c.err > 0;
+  const tw = c.ear * 4;
+  for (const sd of [-1, 1]) {
+    const tip = back ? [sd * 27, hy - 18] : [sd * 15, hy - 33 + (sd < 0 ? -tw : 0)];
+    poly([[hx + sd * 18, hy - 7], [hx + tip[0], tip[1]], [hx + sd * 4, hy - 16]], pal.body, 2.2);
+    if (front) poly([[hx + sd * 15, hy - 9], [hx + tip[0] * 0.85, tip[1] + 5], [hx + sd * 7, hy - 15]], pal.inner, 0);
+  }
+  // mechoncitos de pelo en los cachetes
+  for (const sd of [-1, 1]) poly([[hx + sd * 17, hy + 1], [hx + sd * 25.5, hy + 6], [hx + sd * 19, hy + 8], [hx + sd * 23, hy + 12], [hx + sd * 14, hy + 12]], pal.body, 2);
+  E(hx, hy, 21, 18, pal.body);
+  ctx.beginPath(); ctx.arc(hx - 3, hy - 2, 15, Math.PI * 1.05, Math.PI * 1.45);
+  ctx.strokeStyle = pal.high; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.stroke();
+  if (!front) {
+    E(hx + 12, hy + 4, 6, 9, pal.shade, 0);
+    return;
+  }
+  const lk = c.look * 1.6, bl = 1 - c.blink;
+  const focus = c.hyper || c.lean > 0.8;
+  for (const sd of [-1, 1]) {
+    const ex = hx + sd * 8.5 + lk;
+    if (c.eyes && c.eyes !== 'open') {
+      ctx.beginPath(); ctx.lineCap = 'round'; ctx.strokeStyle = c.eyes === 'squint' ? OUT : '#d9f59a'; ctx.lineWidth = 2.2;
+      if (c.eyes === 'happy') ctx.arc(ex, hy + 1, 4.5, Math.PI * 1.15, Math.PI * 1.85);
+      else if (c.eyes === 'closed') ctx.arc(ex, hy - 3, 4.5, Math.PI * 0.2, Math.PI * 0.8);
+      else { ctx.moveTo(ex - 5, hy - 1 - sd); ctx.lineTo(ex + 5, hy - 1 + sd); }
+      ctx.stroke();
+      continue;
+    }
+    E(ex, hy - 1, 6.4, 5.4 * bl + 0.1, pal.eye, 1.6);
+    if (bl > 0.2) {
+      E(ex + lk * 0.4, hy - 1, focus ? 1.3 : 1.8, 4.3 * bl, '#111', 0);
+      E(ex + 2, hy - 3, 1.3, 1.3, '#fff', 0);
+    }
+    ctx.beginPath(); ctx.lineCap = 'round';
+    const tilt = (focus ? 3.6 : 2.2) + (c.err > 0 ? 1.5 : 0);
+    ctx.moveTo(hx + sd * 15, hy - 8 - tilt * 0.3); ctx.lineTo(hx + sd * 4, hy - 8 + tilt * 0.6);
+    ctx.strokeStyle = OUT; ctx.lineWidth = 2.4; ctx.stroke();
+  }
+  poly([[hx - 2.2, hy + 5], [hx + 2.2, hy + 5], [hx, hy + 7.2]], '#4a3440', 0);
+  if (c.mouth > 0.05) { E(hx, hy + 11, 4 + c.mouth * 2, 1 + c.mouth * 5, '#6b2d3a', 1.6); E(hx, hy + 13 + c.mouth * 2, 2.5, 1.5 * c.mouth, '#d77a8a', 0); }
+  else { ctx.beginPath(); ctx.moveTo(hx - 4.5, hy + 9); ctx.quadraticCurveTo(hx - 2, hy + 11, hx, hy + 8.6); ctx.quadraticCurveTo(hx + 3, hy + 10.5, hx + 5.5, hy + 7.6);
+  ctx.strokeStyle = '#7c7484'; ctx.lineWidth = 1.2; ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(205,205,215,.55)'; ctx.lineWidth = 0.8;
+  for (const sd of [-1, 1]) for (const k of [-2, 1.5, 5]) {
+    ctx.beginPath(); ctx.moveTo(hx + sd * 9, hy + 6); ctx.lineTo(hx + sd * 26, hy + 4 + k); ctx.stroke();
+  }
+}
+
+/* ---------- Dibujo de un personaje (gato o mini gato) ---------- */
+/* Cada personaje se dibuja en su propia capa: así se le puede dar volumen (luz arriba, sombra abajo),
+   el reflejo cálido de la lámpara de la estación y una sombra suave al piso, sin tocar el resto. */
+const charCv = document.createElement('canvas'), charG = charCv.getContext('2d');
+const BOX_W = 230, BOX_H = 250, BOX_UP = 200;
+charCv.width = BOX_W * DPR; charCv.height = BOX_H * DPR;
+const backOut = t => 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
+const ghosts = [];   // personajes que se están yendo (se desvanecen)
+function drawChar(c) {
+  // entrada y salida: crece con un rebotito y se desvanece al irse
+  if (c.appear !== undefined) c.appear = clamp(c.appear + (c.leaving ? -1 : 1) / 60 / 0.42, 0, 1);
+  const ap = c.appear === undefined ? 1 : c.appear;
+  if (ap <= 0) return;
+  if (ap < 1) {
+    const kk = c.leaving ? 0.75 + 0.25 * ap : 0.55 + 0.45 * backOut(ap);
+    ctx.save(); ctx.globalAlpha = Math.min(1, ap * 1.6); ctx.translate(c.x, c.y); ctx.scale(kk, kk); ctx.translate(-c.x, -c.y);
+    try { drawCharIn(c); } finally { ctx.restore(); }
+    return;
+  }
+  drawCharIn(c);
+}
+function poof(x, y, n = 10) {
+  for (let i = 0; i < n; i++) particles.push({ k: 'dust', x: x + (Math.random() - 0.5) * 40, y: y + (Math.random() - 0.5) * 8, life: 0.8 + Math.random() * 0.4, max: 1.2, r: 4 + Math.random() * 5 });
+}
+function drawCharIn(c) {
+  const ox = c.x - BOX_W / 2, oy = c.y - BOX_UP, s = c.scale * (0.86 + (c.y - 450) / 300 * 0.22);
+  // sombra de contacto: suave y un poco corrida hacia afuera de la luz
+  const sg = ctx.createRadialGradient(c.x + 4 * s, c.y + 4, 2, c.x + 4 * s, c.y + 4, 46 * s);
+  sg.addColorStop(0, 'rgba(40,24,12,.38)'); sg.addColorStop(0.55, 'rgba(40,24,12,.16)'); sg.addColorStop(1, 'rgba(40,24,12,0)');
+  ctx.save(); ctx.translate(c.x + 4 * s, c.y + 4); ctx.scale(1, 0.32); ctx.translate(-(c.x + 4 * s), -(c.y + 4));
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(c.x + 4 * s, c.y + 4, 46 * s, 0, 7); ctx.fill(); ctx.restore();
+  // el personaje, en su capa
+  const main = ctx;
+  charG.setTransform(1, 0, 0, 1, 0, 0); charG.clearRect(0, 0, charCv.width, charCv.height);
+  charG.setTransform(DPR, 0, 0, DPR, -ox * DPR, -oy * DPR);
+  CHAR_K = DPR; CHAR_OX = -ox * DPR; CHAR_OY = -oy * DPR;
+  ctx = charG;
+  try { drawCharRaw(c); } finally { ctx = main; }
+  // volumen: luz suave arriba a la izquierda, sombra abajo
+  charG.globalCompositeOperation = 'source-atop';
+  const top = c.y - 150 * s, bot = c.y + 10;
+  const vg = charG.createLinearGradient(c.x - 30 * s, top, c.x + 30 * s, bot);
+  vg.addColorStop(0, 'rgba(255,238,214,.07)'); vg.addColorStop(0.4, 'rgba(255,238,214,0)'); vg.addColorStop(0.62, 'rgba(24,12,30,0)'); vg.addColorStop(1, 'rgba(24,12,30,.34)');
+  charG.fillStyle = vg; charG.fillRect(ox, oy, BOX_W, BOX_H);
+  // reflejo cálido de la lámpara de la estación donde está
+  const L = (STATIONS[c.station] || STATIONS.espera).light;
+  const dx = L[0] - c.x, dy = L[1] - (c.y - 80 * s), dn = Math.hypot(dx, dy) || 1;
+  const lx = c.x + dx / dn * 60 * s, ly = c.y - 80 * s + dy / dn * 60 * s;
+  const lg = charG.createRadialGradient(lx, ly, 4, lx, ly, 95 * s);
+  lg.addColorStop(0, 'rgba(255,196,128,.20)'); lg.addColorStop(1, 'rgba(255,196,128,0)');
+  charG.fillStyle = lg; charG.fillRect(ox, oy, BOX_W, BOX_H);
+  charG.globalCompositeOperation = 'source-over';
+  main.drawImage(charCv, ox, oy, BOX_W, BOX_H);
+}
+/* ---------- Gato ilustrado: poses dibujadas (assets/gato), animadas encima ---------- */
+const SPR = { ok: false, info: null, img: {}, mask: {}, cache: new Map(), f: 1 };   // f: cuánto más grandes son las poses que la primera hoja
+fetch('assets/gato/poses.json').then(r => r.json()).then(info => {
+  SPR.info = info; SPR.f = info.taza ? info.taza.h / 214 : 1; const names = Object.keys(info); let n = 0;
+  for (const k of names) for (const [store, suf] of [[SPR.img, ''], [SPR.mask, '-m']]) {
+    const im = new Image(); im.onload = () => { if (++n === names.length * 2) SPR.ok = true; }; im.src = `assets/gato/${k}${suf}.png`; store[k] = im;
+  }
+}).catch(() => { /* sin poses: queda el gato dibujado por código */ });
+const SPR_K = 0.78;   // tamaño de las poses respecto del mundo
+// dónde está la taza o la herramienta en cada pose (pixeles de la pose)
+const SPR_TIP = { 'perfil-teclear': [200, 134], 'perfil-soldar': [280, 164], 'perfil-destornillar': [292, 128], 'perfil-senalar': [252, 56] };
+const SPR_MUG = { taza: [138, 136], sorbo: [146, 100] };
+// pelajes: el dibujo es de un gato negro; los otros colores se tiñen
+const FUR_FILTER = { '#26262e': 'none', '#3a3b44': 'brightness(1.35)', '#232a3d': 'sepia(.5) hue-rotate(185deg) saturate(1.8) brightness(1.08)',
+  '#6a6d79': 'brightness(1.85) saturate(.5)', '#8a5a36': 'sepia(1) saturate(2.4) hue-rotate(-14deg) brightness(1.75)', '#5d5f6b': 'brightness(1.7) saturate(.6)' };
+const DEFAULT_EYE = '#b8ee4e';
+function sprVariant(name, pal) {
+  const key = name + '|' + pal.body + '|' + pal.eye;
+  let cv = SPR.cache.get(key); if (cv) return cv;
+  const im = SPR.img[name], w = im.width, h = im.height;
+  cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  const filt = FUR_FILTER[pal.body] || 'none';
+  g.filter = filt; g.drawImage(im, 0, 0); g.filter = 'none';
+  const inf = SPR.info[name];
+  if (filt !== 'none') {
+    // el teñido va solo sobre lo gris (pelo y silla): orejas, taza y libro quedan con su color
+    const t = document.createElement('canvas'); t.width = w; t.height = h; const tg = t.getContext('2d', { willReadFrequently: true });
+    tg.drawImage(im, 0, 0); const o = tg.getImageData(0, 0, w, h).data, out = g.getImageData(0, 0, w, h), d = out.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const sat = Math.max(o[i], o[i + 1], o[i + 2]) - Math.min(o[i], o[i + 1], o[i + 2]), keep = clamp((sat - 18) / 30, 0, 1);
+      if (keep > 0) { d[i] = lerp(d[i], o[i], keep); d[i + 1] = lerp(d[i + 1], o[i + 1], keep); d[i + 2] = lerp(d[i + 2], o[i + 2], keep); }
+    }
+    g.putImageData(out, 0, 0);
+  }
+  if ((filt !== 'none' || (pal.eye || DEFAULT_EYE).toLowerCase() !== DEFAULT_EYE) && inf.ojos.length) {
+    // ojos: se pintan del color elegido, respetando las luces y sombras del dibujo
+    const t = document.createElement('canvas'); t.width = w; t.height = h; const tg = t.getContext('2d', { willReadFrequently: true });
+    tg.drawImage(im, 0, 0); const orig = tg.getImageData(0, 0, w, h).data;
+    tg.clearRect(0, 0, w, h); tg.drawImage(SPR.mask[name], 0, 0); const msk = tg.getImageData(0, 0, w, h).data;
+    const out = g.getImageData(0, 0, w, h), d = out.data;
+    const n = parseInt((pal.eye || DEFAULT_EYE).slice(1), 16), er = n >> 16, eg = (n >> 8) & 255, eb = n & 255;
+    for (let i = 0; i < d.length; i += 4) {
+      const m = msk[i + 1] / 255; if (m < 0.05) continue;
+      const lum = (orig[i] * 0.3 + orig[i + 1] * 0.59 + orig[i + 2] * 0.11) / 190;
+      d[i] = lerp(d[i], Math.min(255, er * lum), m); d[i + 1] = lerp(d[i + 1], Math.min(255, eg * lum), m); d[i + 2] = lerp(d[i + 2], Math.min(255, eb * lum), m);
+    }
+    g.putImageData(out, 0, 0);
+  }
+  // la base de la silla (estrella y rueditas) se borra del dibujo: se dibuja aparte para que gire
+  g.save(); g.globalCompositeOperation = 'destination-out'; g.translate(w / 2, h - 19 * SPR.f); g.scale(58 * SPR.f, 28 * SPR.f);
+  const bg2 = g.createRadialGradient(0, 0, 0, 0, 0, 1); bg2.addColorStop(0.82, '#000'); bg2.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = bg2; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore();
+  // color del párpado: el pelo justo arriba de cada ojo
+  cv.lids = inf.ojos.map(([x, y, ew]) => { const p = g.getImageData(Math.round(x + ew / 2), Math.max(0, y - 3), 1, 1).data; return `rgb(${p[0]},${p[1]},${p[2]})`; });
+  SPR.cache.set(key, cv); return cv;
+}
+function sprPose(c, view) {
+  const n = c.act && c.act.n, m = c.mode;
+  if (view === 'front') {
+    if (m === 'dormir') return 'dormir';
+    if (m === 'listo') return 'festejo';
+    if (m === 'error') return 'susto';
+    if (m === 'permiso') return 'pregunta';
+    if (m === 'pensando' || n === 'pensar' || n === 'mirar') return 'pensar';
+    if (n === 'estudiar' || n === 'leer' || m === 'skill') return 'leer';
+    if (c.sipping || n === 'sorbo') return 'sorbo';
+    return 'taza';
+  }
+  if (view === 'back') return ['teclear', 'mouse'].includes(n) || ((m === 'codigo' || m === 'git') && !n) ? 'espalda-teclear' : 'espalda';
+  if (n === 'soldar') return 'perfil-soldar';
+  if (['destornillar', 'martillar', 'medir', 'inspeccionar'].includes(n)) return 'perfil-destornillar';
+  if (['senalar', 'marcador', 'nota', 'pensar'].includes(n)) return 'perfil-senalar';
+  if (['teclear', 'mouse', 'lupa', 'leer'].includes(n)) return 'perfil-teclear';
+  return 'perfil';
+}
+// base giratoria de la silla, en el mismo estilo que el dibujo (medidas en pixeles de la pose)
+function sprBase(c, k, phi) {
+  const R = 40 * k, ry = 12 * k, cy = -20 * k, hub = -31 * k, ends = [];
+  for (let i = 0; i < 5; i++) { const a = phi + i * Math.PI * 2 / 5; ends.push([Math.cos(a) * R, cy + Math.sin(a) * ry, Math.sin(a)]); }
+  ends.sort((p, q) => p[2] - q[2]);
+  const spoke = ([ex, ey]) => {
+    ctx.beginPath(); ctx.moveTo(0, hub + 3 * k); ctx.lineTo(ex, ey);
+    ctx.lineCap = 'round'; ctx.lineWidth = 6.4 * k; ctx.strokeStyle = '#1c1a22'; ctx.stroke();
+    ctx.lineWidth = 3.8 * k; ctx.strokeStyle = '#4a4856'; ctx.stroke();
+    ctx.lineWidth = 1.2 * k; ctx.strokeStyle = 'rgba(150,146,170,.55)'; ctx.beginPath(); ctx.moveTo(0, hub + 2 * k); ctx.lineTo(ex * 0.9, ey - 1.2 * k); ctx.stroke();
+    E(ex, ey + 4 * k, 3.6 * k, 3 * k, '#16151a', 1.1 * k); E(ex - 0.8 * k, ey + 3.2 * k, 1.2 * k, 0.9 * k, 'rgba(160,156,180,.6)', 0);
+  };
+  ends.filter(e => e[2] < 0).forEach(spoke);
+  // columna (pistón) que baja del asiento al centro de la estrella
+  RR(-3 * k, -46 * k, 6 * k, 18 * k, 1.5 * k, '#5a5866', 1.1 * k);
+  E(0, hub + 2 * k, 5.5 * k, 2.6 * k, '#3a3844', 1.1 * k);
+  ends.filter(e => e[2] >= 0).forEach(spoke);
+}
+function drawSprite(c, view, flip, s, sq, vs, breath) {
+  const name = sprPose(c, view), im = sprVariant(name, c.pal), inf = SPR.info[name];
+  const k = SPR_K / SPR.f * s * (c.mini ? 1.06 : 1), kk = k * SPR.f, w = im.width * k, h = im.height * k;
+  const fl = view === 'front' ? 1 : flip, sx = fl * (view === 'side' ? 1 : 0.94 + 0.06 * sq) * vs;
+  if (c.sprName !== name) { c.sprPrevImg = c.sprName ? sprVariant(c.sprName, c.pal) : null; c.sprPrevFl = c.sprFl; c.sprName = name; c.sprT = 0; }
+  c.sprFl = fl;
+  c.sprT = (c.sprT || 0) + 1 / 60;
+  // al cambiar de pose: un saltito chiquito, como si se acomodara
+  const hop = c.sprT < 0.22 ? Math.sin(c.sprT / 0.22 * Math.PI) : 0;
+  const bob = (['teclear', 'soldar', 'destornillar', 'martillar'].includes(c.act && c.act.n) ? Math.abs(Math.sin(T * 9)) * 0.9 : 0);
+  ctx.save(); ctx.translate(c.x, c.y + 6 * s);
+  ctx.rotate((c.tilt || 0) * 0.6);
+  const bo = clamp(c.bo || 0, -8, 8);
+  ctx.scale(sx * (1 + hop * 0.03 + bo * 0.004), breath * (1 - hop * 0.05 - bo * 0.008));
+  ctx.translate(0, -bob - hop * 2);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.save(); ctx.translate(0, bob + hop * 2); ctx.scale(1, 1 / breath); sprBase(c, kk, (c.a + (c.swivel || 0) + c.spin) + c.wheel); ctx.restore();
+  // inercia: el cuerpo se va un poquito para atrás al arrancar y para adelante al frenar (la base no)
+  const sk = (c.skew || 0) * fl;
+  if (sk) ctx.transform(1, 0, sk, 1, 0, 0);
+  ctx.drawImage(im, -w / 2, -h, w, h);
+  if (c.sprPrevImg && c.sprT < 0.2) {
+    const pi = c.sprPrevImg, pw = pi.width * k, ph = pi.height * k, pf = (c.sprPrevFl || fl) * fl;
+    ctx.save(); ctx.scale(pf, 1); ctx.globalAlpha *= 1 - c.sprT / 0.2; ctx.drawImage(pi, -pw / 2, -ph, pw, ph); ctx.restore();
+  }
+  // collar del color elegido (el dibujo no trae)
+  const eyes = inf.ojos;
+  if (eyes.length && name !== 'dormir') {
+    const ex = eyes.reduce((a, e) => a + e[0] + e[2] / 2, 0) / eyes.length, ey = Math.max(...eyes.map(e => e[1] + e[3]));
+    const nx = -w / 2 + (view === 'front' ? (ex + (eyes.length > 1 ? 0 : -6 * SPR.f)) : ex - 10 * SPR.f) * k, ny = -h + (ey + 22 * SPR.f) * k;
+    ctx.beginPath(); ctx.ellipse(nx, ny, (view === 'front' ? 15 : 9) * kk, 3.4 * kk, 0, 0.15, Math.PI - 0.15);
+    ctx.strokeStyle = c.pal.collar; ctx.lineWidth = 3.2 * kk; ctx.lineCap = 'round'; ctx.stroke();
+    E(nx + (view === 'front' ? 0 : 5 * kk), ny + 4.4 * kk, 2.3 * kk, 2.3 * kk, c.pal.led, 0.7);
+  }
+  // parpadeo: el párpado baja sobre cada ojo
+  const closed = c.eyes && c.eyes !== 'open' ? 1 : Math.max(c.blink, c.droop || 0);
+  if (closed > 0.04) eyes.forEach(([ex, ey, ew, eh], i) => {
+    const cx = -w / 2 + (ex + ew / 2) * k, cy = -h + (ey + eh / 2) * k, rx = (ew / 2 + 1.2) * k, ry = (eh / 2 + 1.2) * k;
+    ctx.save(); ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, 7); ctx.clip();
+    ctx.fillStyle = im.lids[i]; ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2 * Math.min(1, closed * 1.05));
+    ctx.restore();
+    if (closed > 0.75) { ctx.beginPath(); ctx.moveTo(cx - rx * 0.9, cy); ctx.quadraticCurveTo(cx, cy + ry * (c.eyes === 'happy' ? -0.6 : 0.5), cx + rx * 0.9, cy); ctx.strokeStyle = OUT; ctx.lineWidth = 1.3 * kk * 1.4; ctx.stroke(); }
+  });
+  ctx.restore();
+  // dónde quedaron la taza, la herramienta y los ojos en el mundo (para vapor, chispas y el brillo de noche)
+  const toW = ([px, py]) => [c.x + (px - im.width / 2) * k * sx, c.y + 6 * s + (py - im.height) * k * breath];
+  c.mugWorld = SPR_MUG[name] ? toW(SPR_MUG[name]) : null;
+  c.tipWorld = SPR_TIP[name] ? toW(SPR_TIP[name]) : null;
+  c.eyeWorld = eyes.map(([ex, ey, ew, eh]) => toW([ex + ew / 2, ey + eh / 2]));
+  c.drawScale = s;
+}
+function drawCharRaw(c) {
+  let P = POSE[c.mode] || POSE.espera;
+  if (P.arms === 'sleep') P = { ...P, arms: 'rest' };
+  if (c.vsT > 0) c.vsT -= 1 / 60;
+  const aa = c.a + (c.swivel || 0) + c.spin;
+  const sn = Math.sin(aa);
+  const view = sn > 0.42 ? 'front' : sn < -0.42 ? 'back' : 'side';
+  const flip = Math.cos(aa) < 0 ? -1 : 1;
+  // compresión suave según qué tan "de costado" está dentro de cada vista
+  const sq = view === 'side' ? 0.9 + 0.1 * Math.abs(Math.cos(aa)) : 0.86 + 0.14 * Math.min(1, (Math.abs(sn) - 0.42) / 0.4);
+  const s = c.scale * (0.86 + (c.y - 450) / 300 * 0.22);
+  if (c.lastView && c.lastView !== view) c.vsT = 0.14;
+  c.lastView = view;
+  const vs = c.vsT > 0 ? 1 - 0.22 * Math.sin((1 - c.vsT / 0.14) * Math.PI) : 1;
+  if (SPR.ok && !window.GATO_VECTOR) {
+    const breath = 1 + Math.sin(T * (c.mode === 'dormir' ? 1.1 : 1.8) + (c.mini ? c.tailPh : 0)) * (c.mode === 'dormir' ? 0.02 : 0.01);
+    return drawSprite(c, view, flip, s, sq, vs, breath);
+  }
+  c.eyeWorld = null;
+  ctx.save(); ctx.translate(c.x, c.y);
+  ctx.scale(s, s);
+  drawBase(aa + c.wheel, c.mini);
+  const breath = 1 + Math.sin(T * (c.mode === 'dormir' ? 1.1 : 1.8) + (c.mini ? c.tailPh : 0)) * (c.mode === 'dormir' ? 0.025 : 0.012);
+  ctx.translate(0, -38); ctx.rotate(c.tilt || 0);
+  ctx.scale(1 + (c.bo || 0) * 0.004, breath * (1 - (c.bo || 0) * 0.008)); ctx.translate(0, 38 + (c.bo || 0) * 0.3);
+  ctx.scale(flip * sq * vs, 1);
+  if (view === 'front') drawFront(c, P); else if (view === 'back') drawBack(c, P); else drawSide(c, P);
+  ctx.restore();
+  c.mugWorld = c.mugLocal ? [c.x + c.mugLocal[0] * s * flip * sq, c.y + c.mugLocal[1] * s] : null;
+  c.drawScale = s;
+  c.tipWorld = c.tipLocal ? [c.x + c.tipLocal[0] * s * flip * sq, c.y + c.tipLocal[1] * s] : null;
+}
+
+/* ---------- Capa 2: efectos de estación ---------- */
+function quad(TL, TR, BL, fn) {
+  ctx.save();
+  const k = ctx.getTransform().a > 0 && ctx === liveCtx ? DPR : CHAR_K;
+  ctx.setTransform(k * (TR[0] - TL[0]) / 100, k * (TR[1] - TL[1]) / 100, k * (BL[0] - TL[0]) / 100, k * (BL[1] - TL[1]) / 100, k * TL[0] + (ctx === liveCtx ? 0 : CHAR_OX), k * TL[1] + (ctx === liveCtx ? 0 : CHAR_OY));
+  ctx.beginPath(); ctx.rect(0, 0, 100, 100); ctx.clip(); fn(); ctx.restore();
+}
+/* ---------- Imagen generada: paisajito procedural, distinto según la semilla ---------- */
+const PIC_PAL = [
+  ['#ffb27a', '#ff7f6e', '#ffd36e', '#6a4c7d', '#3e3050'], ['#8fd3ff', '#cbeeff', '#fff1a8', '#5fa86a', '#3d7a4e'],
+  ['#2b2d5c', '#4a3f7a', '#f3f0c8', '#3c5a78', '#22344a'], ['#ffd1e0', '#ffe7c4', '#fff6d0', '#9ac7a0', '#6c9c7e'],
+];
+function drawPic(g, x, y, w, h, seed, reveal = 1) {
+  const pal = PIC_PAL[seed % PIC_PAL.length], r = k => rnd(seed * 7 + k);
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const sky = g.createLinearGradient(0, y, 0, y + h); sky.addColorStop(0, pal[0]); sky.addColorStop(0.7, pal[1]);
+  g.fillStyle = sky; g.fillRect(x, y, w, h);
+  g.fillStyle = pal[2]; g.beginPath(); g.arc(x + w * (0.25 + r(1) * 0.5), y + h * (0.3 + r(2) * 0.15), h * 0.13, 0, 7); g.fill();
+  for (const [k, col, base] of [[3, pal[3], 0.62], [5, pal[4], 0.78]]) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(x, y + h);
+    for (let i = 0; i <= 8; i++) g.lineTo(x + w * i / 8, y + h * (base - 0.18 * Math.abs(Math.sin(i * (1 + r(k)) + r(k + 1) * 6))));
+    g.lineTo(x + w, y + h); g.fill();
+  }
+  if (reveal < 1) { // se "revela" de a cuadraditos, como cuando se genera
+    const n = 10, cw = w / n, ch = h / n;
+    g.fillStyle = '#20232c';
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (rnd(seed + i * 31 + j * 17) > reveal) g.fillRect(x + i * cw - 0.2, y + j * ch - 0.2, cw + 0.4, ch + 0.4);
+  }
+  g.restore();
+}
+function quadPt(TL, TR, BL, u, v) { return [TL[0] + (TR[0] - TL[0]) * u / 100 + (BL[0] - TL[0]) * v / 100, TL[1] + (TR[1] - TL[1]) * u / 100 + (BL[1] - TL[1]) * v / 100]; }
+function glow(x, y, r, a, col = '255,196,120') {
+  if (a <= 0.01) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+const CODE_COLS = ['#e7c27a', '#9fd3c7', '#f29e8e', '#b9a6e8', '#cfd8dc'];
+function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+// la mesa de estudio queda por delante del gato cuando está sentado ahí
+// zonas "detrás" de un mueble: si un gato está ahí, el mueble se vuelve a dibujar encima de él
+const BEHIND_GIT = [[790, 470], [1110, 470], [1110, 622], [1078, 612], [992, 576], [826, 650], [790, 664]];
+const FRONT_GIT = [[826, 557], [992, 483], [1078, 519], [1080, 616], [910, 692], [824, 655]];
+function inPoly(x, y, P) { let inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside; } return inside; }
+function redraw(P) { ctx.save(); ctx.beginPath(); for (const [x, y] of P) ctx.lineTo(x, y); ctx.closePath(); ctx.clip(); ctx.drawImage(img, 0, 0, W, H); ctx.restore(); }
+function deskFront() {
+  if (img.complete && [...allCats(), ...subs, ...ghosts].some(c => inPoly(c.x, c.y, BEHIND_GIT))) {
+    redraw(FRONT_GIT);
+    if (window.EXTRA && EXTRA.gitBoxDraw) EXTRA.gitBoxDraw();   // la caja va arriba de la mesa
+  }
+  const sp = STATIONS.skill.spot;
+  if (!img.complete || ![...allCats(), ...ghosts].some(c => Math.hypot(c.x - sp[0], c.y - sp[1]) < 110)) return;
+  ctx.save(); ctx.beginPath();
+  for (const [x, y] of [[300, 545], [400, 520], [572, 581], [574, 600], [482, 628], [300, 560]]) ctx.lineTo(x, y);
+  ctx.closePath(); ctx.clip(); ctx.drawImage(img, 0, 0, W, H); ctx.restore();
+}
+function drawStationFX(dt) {
+  const sp = cat.hyper ? 1.8 : 1;
+  for (const k in act) {
+    const on = allCats().some(c => c.station === k && Math.hypot(c.x - spotOf(c, k)[0], c.y - spotOf(c, k)[1]) < 40);
+    act[k] = lerp(act[k], on ? 1 : 0, 1 - Math.exp(-dt * 3));
+  }
+  // escritorio: pantallas
+  const a1 = Math.max(act.codigo, pluginActive('github', 'docs', 'datos') * 0.9);
+  if (a1 > 0.02) {
+    ctx.globalAlpha = a1;
+    quad([311, 300], [377, 283], [311, 357], () => {
+      ctx.fillStyle = '#1e2930'; ctx.fillRect(0, 0, 100, 100);
+      const scroll = (T * 9 * sp) % 7.5;
+      for (let i = 0; i < 16; i++) {
+        const n = Math.floor(T * 9 * sp / 7.5) + i;
+        const y = 6 + i * 7.5 - scroll;
+        const ind = (rnd(n) * 3 | 0) * 8;
+        const w = 20 + rnd(n + 9) * 55;
+        ctx.fillStyle = CODE_COLS[(rnd(n + 3) * 5) | 0];
+        ctx.fillRect(6 + ind, y, Math.min(w, 88 - ind), 3.2);
+      }
+      if ((T * 2.2) % 1 < 0.6) { ctx.fillStyle = '#ffe9b5'; ctx.fillRect(70, 86, 4, 6); }
+    });
+    ctx.globalAlpha = Math.max(a1, pluginActive('web') * 0.9);
+    quad([386, 280], [456, 274], [386, 330], () => {
+      ctx.fillStyle = '#eef2f4'; ctx.fillRect(0, 0, 100, 100);
+      ctx.fillStyle = '#c4d2da'; ctx.fillRect(0, 0, 100, 12);
+      const sc = (T * 6 * sp) % 40;
+      for (let i = 0; i < 5; i++) {
+        const y = 18 + i * 20 - sc;
+        ctx.fillStyle = '#b9c8d0'; ctx.fillRect(6, y, 26, 14);
+        ctx.fillStyle = '#9aa9b0';
+        ctx.fillRect(38, y + 1, 50, 2.6); ctx.fillRect(38, y + 6, 40, 2.6); ctx.fillRect(38, y + 11, 46, 2.6);
+      }
+    });
+    ctx.globalAlpha = 1;
+    glow(300, 360, 110, 0.22 * act.codigo);
+    if (cat.act && cat.act.n === 'teclear') for (let i = 0; i < 3; i++) if (Math.random() < 0.5) glow(388 + rnd(Math.floor(T * 14) + i) * 40, 370 + rnd(Math.floor(T * 14) + i + 7) * 10, 7, 0.5, '255,230,160');
+    if (cat.act && cat.act.n === 'lupa' && cat.tipWorld) glow(345, 322, 34, 0.25 + 0.1 * Math.sin(T * 6), '190,230,255');
+    glow(350, 310, 70, 0.10 * act.codigo, '150,220,255');
+  }
+  // pizarra: marcador que dibuja y nota que se agita
+  if (act.plan > 0.02) {
+    if (cat.act && cat.act.n === 'marcador') cat.boardT = (cat.boardT || 0) + dt * sp;
+    const cyc = (cat.boardT || 0) % 6, p = clamp(cyc / 3.2, 0, 1), fade = cyc > 5 ? 1 - (cyc - 5) : 1;
+    ctx.globalAlpha = act.plan * fade;
+    quad([807, 127], [940, 163], [807, 237], () => {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#c8423a'; ctx.lineWidth = 2.2;
+      const ang = -Math.PI / 2 + Math.PI * 2 * clamp(p * 1.6, 0, 1);
+      ctx.beginPath(); ctx.ellipse(48, 52, 16, 13, 0, -Math.PI / 2, ang); ctx.stroke();
+      cat.laserAim = quadPt([807, 127], [940, 163], [807, 237], 48 + Math.cos(ang) * 16, 52 + Math.sin(ang) * 13);
+      const q = clamp((p - 0.62) / 0.38, 0, 1);
+      if (q > 0) cat.laserAim = quadPt([807, 127], [940, 163], [807, 237], q < 0.4 ? 70 + 5 * q / 0.4 : 75 + 10 * (q - 0.4) / 0.6, q < 0.4 ? 26 + 6 * q / 0.4 : 32 - 14 * (q - 0.4) / 0.6);
+      if (q > 0) {
+        ctx.strokeStyle = '#2f7d4a'; ctx.beginPath(); ctx.moveTo(70, 26);
+        if (q < 0.4) ctx.lineTo(70 + 5 * q / 0.4, 26 + 6 * q / 0.4);
+        else { ctx.lineTo(75, 32); ctx.lineTo(75 + 10 * (q - 0.4) / 0.6, 32 - 14 * (q - 0.4) / 0.6); }
+        ctx.stroke();
+      }
+    });
+    ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(560, 150); ctx.rotate(Math.sin(T * 3 * sp) * 0.08 * act.plan);
+    ctx.globalAlpha = act.plan; RR(-11, 0, 22, 20, 1.5, '#f3d36b', 1.2);
+    ctx.fillStyle = '#b5543f'; ctx.beginPath(); ctx.arc(0, 1, 2.2, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(90,70,40,.6)'; ctx.fillRect(-7, 8, 14, 1.6); ctx.fillRect(-7, 12, 10, 1.6);
+    ctx.restore(); ctx.globalAlpha = 1;
+    glow(820, 220, 140, 0.16 * act.plan);
+  }
+  // banco: lámpara, LED del soldador, impresora y chispas
+  const a3 = Math.max(act.banco, pluginActive('3d', 'sentry', 'ci') * 0.8);
+  if (a3 > 0.02) {
+    glow(1060, 372, 120, 0.25 * a3);
+    glow(1100, 316, 26, 0.35 * a3, '255,230,170');
+    const blinkOn = (T * 2 * sp) % 1 < 0.5;
+    glow(1100, 372, 9, (blinkOn ? 0.9 : 0.25) * a3, '255,90,60');
+    glow(1000, 342, 7, ((T * 1.3) % 1 < 0.7 ? 0.8 : 0.3) * a3, '120,255,140');
+    glow(983 + Math.sin(T * 3 * sp) * 14, 300, 6, 0.7 * a3, '255,160,80');
+    if (act.banco > 0.5 && Math.random() < dt * 9 * sp) {
+      for (let i = 0; i < 4; i++) particles.push({ k: 'spark', x: 1036, y: 371, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 110 - 20, life: 0.5, max: 0.5 });
+    }
+  }
+  if (act.cafe > 0.02) glow(812, 590, 70, 0.18 * act.cafe);
+  for (const n of (cat.notes || [])) {
+    const age = T - n.born, a = age > 80 ? Math.max(0, 1 - (age - 80) / 10) : Math.min(1, age * 4);
+    if (a <= 0) continue;
+    ctx.globalAlpha = a;
+    quad([470, 142], [615, 102], [470, 265], () => {
+      ctx.save(); ctx.translate(n.u * 100, n.v * 100); ctx.rotate(n.rot);
+      if (n.pic !== undefined) {
+        ctx.fillStyle = '#fbf8f0'; ctx.strokeStyle = 'rgba(40,30,20,.55)'; ctx.lineWidth = 0.6;
+        ctx.fillRect(-8, -9, 16, 18); ctx.strokeRect(-8, -9, 16, 18);
+        drawPic(ctx, -6.5, -7.5, 13, 11, n.pic);
+        ctx.fillStyle = '#d14a3a'; ctx.beginPath(); ctx.arc(0, -8, 1.4, 0, 7); ctx.fill();
+        ctx.restore(); return;
+      }
+      ctx.fillStyle = n.col; ctx.strokeStyle = 'rgba(40,30,20,.6)'; ctx.lineWidth = 0.6;
+      ctx.fillRect(-6, -7, 12, 12); ctx.strokeRect(-6, -7, 12, 12);
+      ctx.fillStyle = '#b5543f'; ctx.beginPath(); ctx.arc(0, -6, 1.3, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(60,45,30,.55)'; ctx.fillRect(-4, -2, 8, 1); ctx.fillRect(-4, 1, 6, 1);
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+  }
+  if (cat.err > 0) glow(...STATIONS[cat.station].light, 140, 0.16 * Math.min(1, cat.err) * (0.6 + 0.4 * Math.sin(T * 12)), '255,70,50');
+  // LEDs de plugins
+  for (const p of PLUGINS) {
+    if (p.hidden) continue;
+    let a = 0.5;
+    if (p.state === 'activo') a = 0.65 + 0.35 * Math.sin(T * 7);
+    if (p.state === 'error') a = (T * 3) % 1 < 0.5 ? 1 : 0.2;
+    if (p.state === 'off') a = 0.6;
+    E(p.led[0], p.led[1], 2.6, 2.6, PCOLOR[p.state], 1);
+    if (p.state !== 'off') glow(p.led[0], p.led[1], p.state === 'activo' ? 14 : 8, 0.5 * a, hexRgb(PCOLOR[p.state]));
+  }
+}
+function hexRgb(h) { const n = parseInt(h.slice(1), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; }
+function pluginActive(...ids) { return PLUGINS.some(p => ids.includes(p.id) && p.state === 'activo') ? 1 : 0; }
+
+/* ---------- Partículas: vapor y chispas ---------- */
+function emitSteam(x, y, rate, dt, scale = 1) {
+  if (Math.random() < rate * dt) particles.push({ k: 'steam', x: x + (Math.random() - 0.5) * 3, y, seed: Math.random() * 9, life: 2.6, max: 2.6, s: scale });
+}
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i]; p.life -= dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    if (p.k === 'steam') {
+      const age = 1 - p.life / p.max;
+      p.y -= (16 + age * 10) * dt * (cat.hyper ? 1.4 : 1);
+      p.x += Math.sin(T * 1.7 + p.seed + age * 4) * 9 * dt;
+    } else if (p.k === 'spark') {
+      p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    } else if (p.k === 'drop') { p.vy += 300 * dt; p.y += p.vy * dt; }
+    else if (p.k === 'bit') { p.y += p.vy * dt; p.r += dt * 3; }
+    else if (p.k === 'word') { p.y -= 20 * dt; }
+    else if (p.k === 'star') { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 20 * dt; }
+    else if (p.k === 'vuela') {
+      const k = 1 - p.life / p.max; p.x = lerp(p.x0, p.x1, k); p.y = lerp(p.y0, p.y1, k) - Math.sin(k * Math.PI) * 60;
+      if (p.life - dt <= 0) {
+        cat.notes = (cat.notes || []).filter(n => T - n.born < 90).slice(-5);
+        cat.notes.push({ u: p.u, v: p.v, born: T, col: p.col, rot: (Math.random() - 0.5) * 0.3, pic: p.pic });
+        popWord(p.x1 + 10, p.y1 - 6, '¡plop!', '#fff4dc', 14); popStars(p.x1, p.y1, 6, '255,230,150', 16);
+        if (window.EXTRA) EXTRA.sfx('plop');
+      }
+    }
+    else if (p.k === 'z') { p.y -= 14 * dt; p.x += Math.sin(T * 2 + p.seed) * 10 * dt; }
+    else if (p.k === 'purr') { p.r = (p.r || 0) + dt; }
+    else if (p.k === 'dust') { p.y -= 6 * dt; p.r += dt * 6; }
+    else if (p.k === 'humo') { p.x += p.vx * dt; p.y -= 26 * dt; p.r += dt * 9; p.vx *= 0.98; }
+    else if (p.k === 'confeti') { p.vy += 120 * dt; p.vx *= 0.99; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; }
+  }
+}
+function drawParticles() {
+  ctx.save();
+  for (const p of particles) {
+    const age = 1 - p.life / p.max;
+    if (p.k === 'steam') {
+      // vapor: manchita difusa (sin borde) que se abre y se apaga al subir
+      const r = (2.2 + age * 7) * p.s, al = 0.3 * (1 - age) * (1 - age) * Math.min(1, age * 6);
+      const sg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      sg.addColorStop(0, `rgba(250,244,234,${al})`); sg.addColorStop(1, 'rgba(250,244,234,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+    } else if (p.k === 'spark') {
+      ctx.strokeStyle = `rgba(255,${180 + 60 * (1 - age) | 0},90,${1 - age})`; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.02, p.y - p.vy * 0.02); ctx.stroke();
+    } else if (p.k === 'word') {
+      const sc = age < 0.12 ? 0.4 + age / 0.12 * 0.85 : age < 0.22 ? 1.25 - (age - 0.12) / 0.1 * 0.25 : 1;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(sc, sc);
+      ctx.globalAlpha = age > 0.7 ? 1 - (age - 0.7) / 0.3 : 1;
+      ctx.font = `italic 800 ${p.size}px "Comic Sans MS","Segoe UI",sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 4; ctx.strokeStyle = '#2a1d14'; ctx.strokeText(p.text, 0, 0);
+      ctx.fillStyle = p.col; ctx.fillText(p.text, 0, 0);
+      ctx.restore();
+    } else if (p.k === 'star') {
+      const a = (1 - age) * (0.6 + 0.4 * Math.sin(T * 30 + p.x)), r = p.r * (age < 0.3 ? age / 0.3 : 1);
+      ctx.strokeStyle = `rgba(${p.col},${a})`; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(p.x - r, p.y); ctx.lineTo(p.x + r, p.y); ctx.moveTo(p.x, p.y - r); ctx.lineTo(p.x, p.y + r); ctx.stroke();
+      glow(p.x, p.y, r * 2.5, a * 0.5, p.col);
+    } else if (p.k === 'vuela') {
+      const k = 1 - p.life / p.max;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(k * (p.pic !== undefined ? 4 : 7));
+      if (p.pic !== undefined) { RR(-9, -10, 18, 20, 1, '#fbf8f0', 1.2); drawPic(ctx, -7, -8, 14, 12, p.pic); }
+      else RR(-6, -6, 12, 12, 1, p.col, 1.2);
+      ctx.restore();
+    } else if (p.k === 'z') {
+      ctx.fillStyle = `rgba(240,232,215,${(1 - age) * 0.9})`; ctx.font = `600 ${11 + age * 8}px "Segoe UI",sans-serif`;
+      ctx.fillText('z', p.x, p.y);
+    } else if (p.k === 'purr') {
+      ctx.strokeStyle = `rgba(255,215,150,${(1 - age) * 0.7})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4 + age * 8, p.x < cat.x ? Math.PI * 0.7 : -Math.PI * 0.3, p.x < cat.x ? Math.PI * 1.3 : Math.PI * 0.3); ctx.stroke();
+    } else if (p.k === 'humo') {
+      ctx.fillStyle = `rgba(70,66,64,${(1 - age) * 0.42})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+      ctx.fillStyle = `rgba(120,114,108,${(1 - age) * 0.25})`; ctx.beginPath(); ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.55, 0, 7); ctx.fill();
+    } else if (p.k === 'dust') {
+      ctx.fillStyle = `rgba(200,180,150,${(1 - age) * 0.35})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+    } else if (p.k === 'confeti') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, (1 - age) * 3);
+      ctx.fillStyle = p.col; ctx.fillRect(-3, -1.5, 6, 3); ctx.restore();
+    } else if (p.k === 'bit') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.globalAlpha = 1 - age;
+      ctx.fillStyle = p.col; ctx.fillRect(-2, -2, 4, 4); ctx.restore();
+    } else if (p.k === 'drop') {
+      ctx.fillStyle = '#5a341c'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------- Movimiento: rodar con la silla ---------- */
+function roll(c, tx, ty, maxSp, dt, faceVec) {
+  const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+  const want = Math.min(maxSp, d * 2.4);
+  const dvx = d > 0.5 ? dx / d * want : 0, dvy = d > 0.5 ? dy / d * want : 0;
+  const k = 1 - Math.exp(-dt * 3.2);
+  c.vx = lerp(c.vx, dvx, k); c.vy = lerp(c.vy, dvy, k);
+  c.x += c.vx * dt; c.y += c.vy * dt;
+  const sp = Math.hypot(c.vx, c.vy);
+  const fv = sp > 35 ? [c.vx, c.vy] : faceVec;
+  const prevA = c.a;
+  c.a = angLerp(c.a, Math.atan2(fv[1], fv[0]), 1 - Math.exp(-dt * (sp > 35 ? 5 : 3.5)));
+  c.wheel += sp * dt * 0.045 + (c.a - prevA) * 0.6;
+  // inclinación al girar, anticipación al arrancar y rebote al frenar
+  const angV = (((c.a - prevA + Math.PI * 3) % (Math.PI * 2)) - Math.PI) / Math.max(dt, 1e-3);
+  c.tilt = lerp(c.tilt || 0, clamp(-angV * 0.035 + (c.vx || 0) * 0.0002, -0.16, 0.16), 1 - Math.exp(-dt * 6));
+  const ps = c.prevSp || 0;
+  if (ps < 12 && sp > 25) c.bv = (c.bv || 0) - 22;
+  if (ps > 70 && sp < 45) c.bv = (c.bv || 0) + 26;
+  c.prevSp = sp;
+  const ax = (c.vx - (c.pvx ?? c.vx)) / Math.max(dt, 1e-3); c.pvx = c.vx;
+  c.skew = lerp(c.skew || 0, clamp(-ax * 0.00045, -0.11, 0.11), 1 - Math.exp(-dt * 7));
+  c.bv = (c.bv || 0) + (-(c.bo || 0) * 140 - (c.bv || 0) * 9) * dt;
+  c.bo = (c.bo || 0) + c.bv * dt;
+  if (sp > 110 && Math.random() < dt * 12) particles.push({ k: 'dust', x: c.x + (Math.random() - 0.5) * 30, y: c.y + 2, life: 0.7, max: 0.7, r: 3 + Math.random() * 3 });
+  if (window.EXTRA && EXTRA.onRoll) EXTRA.onRoll(c, sp);
+  trailStep(c, sp);
+  return d;
+}
+
+/* ---------- Marcas de las rueditas: finitas, por donde pasa, y se van borrando ---------- */
+const trails = [];
+const TRAIL_LIFE = 40;
+function trailStep(c, sp) {
+  if (sp < 8) { c.trailLast = null; return; }
+  const last = c.trailLast;
+  if (last && Math.hypot(c.x - last[0], c.y - last[1]) < 5) return;
+  if (last) {
+    const dx = c.x - last[0], dy = c.y - last[1], n = Math.hypot(dx, dy) || 1;
+    const px = -dy / n, py = dx / n, s = c.scale * (0.86 + (c.y - 450) / 300 * 0.22);
+    const offs = c.mini ? [-14, 14] : [-22, -8, 8, 22];
+    for (const o of offs) {
+      const ox = px * o * s, oy = py * o * s * 0.38;
+      trails.push([last[0] + ox, last[1] + oy + 2, c.x + ox, c.y + oy + 2, T, c.mini ? 0.6 : 1]);
+    }
+    if (trails.length > 3000) trails.splice(0, trails.length - 3000);
+  }
+  c.trailLast = [c.x, c.y];
+}
+function drawTrails() {
+  while (trails.length && T - trails[0][4] > TRAIL_LIFE) trails.shift();
+  ctx.lineCap = 'round'; ctx.lineWidth = 1.4;
+  for (const t of trails) {
+    const k = 1 - (T - t[4]) / TRAIL_LIFE;
+    ctx.strokeStyle = `rgba(80,58,36,${(0.16 * k * k * t[5]).toFixed(3)})`;
+    ctx.beginPath(); ctx.moveTo(t[0], t[1]); ctx.lineTo(t[2], t[3]); ctx.stroke();
+  }
+}
+
+function updateCat(dt) {
+  const P = POSE[cat.mode] || POSE.espera;
+  const st = STATIONS[cat.station];
+  const sp = cat.hyper ? 1.8 : 1;
+  let face = (cat.faces && cat.faces[cat.station]) || st.face;
+  const spot = spotOf(cat, cat.station);
+  if (['permiso', 'listo', 'dormir', 'caricia', 'bostezo'].includes(cat.mode)) face = [0.05, 1];
+  if (cat.mode === 'pensando') face = [0.35, 1];
+  // acción actual dentro de la estación (se acerca o retrocede un poco)
+  const fl = Math.hypot(face[0], face[1]) || 1, offA = cat.act ? (ACT_OFF[cat.act.n] || 0) : 0;
+  const tgx = spot[0] + face[0] / fl * offA, tgy = spot[1] + face[1] / fl * offA * 0.6;
+  const d0 = Math.hypot(spot[0] - cat.x, spot[1] - cat.y);
+  const d = roll(cat, tgx, tgy, cat.hyper ? 330 : 240, dt, face);
+  cat.modeT += dt;
+  const working = ['codigo', 'plan', 'banco', 'espera', 'skill', 'git'].includes(cat.mode) && d0 < 45;
+  if (!working) cat.act = null;
+  else {
+    if (cat.hint && ROUTINES[cat.station].some(a => a[0] === cat.hint)) { cat.act = { n: cat.hint, d: 3 + Math.random() * 1.5, t: 0 }; cat.hint = null; }
+    if (!cat.act || cat.act.t >= cat.act.d) {
+      cat.act = pickAct(cat.station, cat.act && cat.act.n);
+      if (cat.act && cat.act.n === 'sorbo' && !cat.sipping && cat.coffee > 0.02) { cat.sipping = true; cat.sipClock = 0; }
+    }
+    if (cat.act) cat.act.t += dt * (cat.hyper ? 1.5 : 1);
+  }
+  // efectos de herramientas
+  const an = cat.act && cat.act.n, tw = cat.tipWorld;
+  if (an === 'nota' && !cat.act.thrown && cat.act.t / cat.act.d > 0.6) {
+    cat.act.thrown = true;
+    const u = 0.12 + Math.random() * 0.72, v = 0.12 + Math.random() * 0.6;
+    const [wx, wy] = quadPt([470, 142], [615, 102], [470, 265], u * 100, v * 100);
+    const hx = cat.x + 20, hy = cat.y - 120;
+    particles.push({ k: 'vuela', x: hx, y: hy, x0: hx, y0: hy, x1: wx, y1: wy, u, v, life: 0.75, max: 0.75, col: ['#f3d36b', '#9fd3c7', '#f29e8e', '#c9b6f0'][(Math.random() * 4) | 0] });
+    if (window.EXTRA) EXTRA.sfx('page');
+  }
+  if (tw && an === 'soldar' && Math.random() < dt * 14) particles.push({ k: 'spark', x: tw[0], y: tw[1], vx: (Math.random() - 0.5) * 90, vy: -Math.random() * 80 - 10, life: 0.35, max: 0.35 });
+  if (tw && an === 'destornillar' && Math.random() < dt * 3) particles.push({ k: 'spark', x: tw[0], y: tw[1], vx: (Math.random() - 0.5) * 30, vy: -20, life: 0.2, max: 0.2 });
+  if (an === 'martillar') {
+    const h = (T * (cat.hyper ? 1.6 : 1) * 2.2) % 1;
+    if (cat.hamPrev !== undefined && h < cat.hamPrev && tw) {
+      for (let i = 0; i < 5; i++) particles.push({ k: 'spark', x: tw[0], y: tw[1], vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 90, life: 0.3, max: 0.3 });
+      if (window.EXTRA) EXTRA.sfx('tap');
+    }
+    cat.hamPrev = h;
+  }
+  // palabritas mientras trabaja
+  cat.wordT = (cat.wordT === undefined ? 1.5 : cat.wordT) - dt * (cat.hyper ? 1.6 : 1);
+  if (cat.wordT <= 0) {
+    cat.wordT = 1.6 + Math.random() * 1.6;
+    const key = an || (cat.mode === 'dormir' ? null : cat.mode);
+    const list = WORDS[key];
+    if (list && d < 40 && an !== 'martillar') {
+      const [hx, hy] = tw && Math.random() < 0.6 ? [tw[0], tw[1] - 14] : catHead(cat);
+      popWord(hx, hy, list[(Math.random() * list.length) | 0]);
+    }
+  }
+  // chispitas
+  if (an === 'teclear' && Math.random() < dt * 4) popStars(395 + Math.random() * 40, 372, 1, '255,240,190', 6);
+  if (an === 'marcador' && cat.laserAim && Math.random() < dt * 5) popStars(cat.laserAim[0], cat.laserAim[1], 1, '255,120,110', 4);
+  if (an === 'lupa' && Math.random() < dt * 3) popStars(345 + (Math.random() - 0.5) * 40, 320, 1, '200,235,255', 20);
+  if (an === 'inspeccionar' && tw && Math.random() < dt * 3) popStars(tw[0], tw[1], 1, '255,240,180', 8);
+  if (an === 'medir' && tw && Math.random() < dt * 4) popStars(tw[0], tw[1], 1, '150,255,170', 4);
+  if (an === 'martillar' && tw && cat.hamPrev !== undefined && (T * (cat.hyper ? 1.6 : 1) * 2.2) % 1 < cat.hamPrev) popWord(tw[0] + 6, tw[1] - 18, Math.random() < 0.5 ? '¡toc!' : '¡pum!', '#ffe0a0', 16);
+  if (an === 'girar') cat.swivelBoost = Math.sin(cat.act.t / cat.act.d * Math.PI * 2) * 0.9; else cat.swivelBoost = 0;
+  // giro de silla sutil
+  const sw = cat.mode === 'pensando' ? Math.sin(T * 0.9) * 0.45 : cat.mode === 'espera' ? Math.sin(T * 0.45) * 0.12 : Math.sin(T * 0.7) * 0.04;
+  cat.swivel = lerp(cat.swivel || 0, d < 20 ? sw + (cat.swivelBoost || 0) : 0, 1 - Math.exp(-dt * 2));
+  if (cat.spin > 0) { cat.spin += dt * Math.PI * 2 / 0.95; if (cat.spin >= Math.PI * 2) cat.spin = 0; }
+  cat.lean = lerp(cat.lean, (d < 30 ? P.lean : 0) + (cat.hyper && d < 30 ? 0.45 : 0), 1 - Math.exp(-dt * 4));
+  cat.armPh += dt * (P.arms === 'type' ? 13 : P.arms === 'work' ? 8 : 4) * sp;
+  cat.tailPh += dt * (1.3 + P.tail * 0.9 + (cat.stress || 0) * 2) * sp;
+  let lookT = 0;
+  if (cat.mode === 'pensando') lookT = Math.sin(T * 0.8);
+  else if (cat.act && cat.act.n === 'mirar') lookT = Math.sin(cat.act.t * 1.3) * 0.9;
+  else if (pointer && d < 30 && ['espera', 'permiso', 'listo'].includes(cat.mode) && T - pointer.t < 6) lookT = clamp((pointer.x - cat.x) / 220, -1, 1);
+  // miradas chiquitas y rápidas, como hacen los gatos cuando están atentos
+  cat.saccT = (cat.saccT ?? 1) - dt;
+  if (cat.saccT < 0) { cat.sacc = (Math.random() - 0.5) * (cat.mode === 'espera' ? 0.7 : 0.3); cat.saccT = 0.8 + Math.random() * 2.4; }
+  cat.look = lerp(cat.look, clamp(lookT + (cat.sacc || 0), -1, 1), 1 - Math.exp(-dt * (Math.abs(cat.look - lookT) > 0.25 ? 9 : 3)));
+  // la cola tiene inercia: se estira al rodar y rebota al frenar
+  const tailWant = clamp(Math.hypot(cat.vx, cat.vy) * 0.09, 0, 13);
+  cat.tailV = (cat.tailV || 0) + ((tailWant - (cat.tailLag || 0)) * 55 - (cat.tailV || 0) * 7) * dt;
+  cat.tailLag = (cat.tailLag || 0) + cat.tailV * dt;
+  cat.eyes = cat.mode === 'dormir' ? 'closed' : cat.mode === 'caricia' ? 'happy' : cat.mode === 'bostezo' ? 'squint' : 'open';
+  cat.mouth = cat.mode === 'bostezo' && cat.modeT > 0.3 && cat.modeT < 1.9 ? Math.sin((cat.modeT - 0.3) / 1.6 * Math.PI) : 0;
+  if ((cat.mode === 'caricia' && cat.modeT > 3) || (cat.mode === 'bostezo' && cat.modeT > 2.4)) setMode(cat.backTo || 'espera');
+  if (cat.mode === 'dormir' && d < 20 && Math.random() < dt * 0.8) particles.push({ k: 'z', x: cat.x + 14, y: cat.y - 115, life: 2.4, max: 2.4, seed: Math.random() * 6 });
+  if (cat.mode === 'caricia' && Math.random() < dt * 3) particles.push({ k: 'purr', x: cat.x + (Math.random() < 0.5 ? -30 : 30), y: cat.y - 70 + (Math.random() - 0.5) * 20, life: 0.9, max: 0.9 });
+  cat.stress = Math.max(0, (cat.stress || 0) - dt * 0.01);
+  // parpadeo y orejas
+  cat.blinkT -= dt;
+  if (cat.blinkT < 0) { cat.blink = 1; cat.blinkT = Math.random() < 0.22 ? 0.28 : 1.8 + Math.random() * 3.5; }
+  cat.blink = Math.max(0, cat.blink - dt * 7, ease(cat.sip) * 0.6);
+  cat.earT -= dt;
+  if (cat.earT < 0) { cat.ear = 1; cat.earT = 2 + Math.random() * 4; }
+  cat.ear = Math.max(0, cat.ear - dt * 5);
+  // sorbos de café
+  cat.hasMug = true;
+  if (cat.paperT > 0) { cat.paperT -= dt; cat.paper = cat.paperT > 0; }
+  if (!cat.sipping) {
+    cat.sipT -= dt * sp * (1 + (cat.stress || 0) * 2);
+    if (cat.sipT < 0 && d < 30 && cat.coffee > 0.02 && P.sipEvery < 50 && (!cat.act || ACT_MUG[cat.act.n])) { cat.sipping = true; cat.sipClock = 0; }
+  } else {
+    cat.sipClock += dt * (cat.hyper ? 1.5 : 1);
+    const k = cat.sipClock;
+    cat.sip = k < 0.5 ? k / 0.5 : k < 1.1 ? 1 : k < 1.6 ? 1 - (k - 1.1) / 0.5 : 0;
+    if (k >= 1.6) {
+      cat.sipping = false; cat.sip = 0; cat.sipT = P.sipEvery * (0.7 + Math.random() * 0.6);
+      cat.coffee = Math.max(0, cat.coffee - (cat.hyper ? 0.06 : 0.04));
+    }
+  }
+  if (P.sipEvery > 50) cat.sip = lerp(cat.sip, 0, dt * 6);
+  // error: tiempo y gotita
+  if (cat.err > 0) {
+    cat.err -= dt;
+    if (cat.mugWorld && Math.random() < dt * 1.5) particles.push({ k: 'drop', x: cat.mugWorld[0] + 3, y: cat.mugWorld[1] + 2, vy: 0, life: 0.5, max: 0.5 });
+    if (cat.err <= 0 && cat.mode === 'error') setMode(cat.prevWork);
+  }
+  if (cat.mode === 'listo' && cat.modeT > 2.6) setMode('espera');
+  // café: recarga automática y en la cafetera
+  if (!cat.coffeeLive && cat.coffee < 0.08 && ['espera', 'codigo', 'plan', 'banco', 'skill', 'git'].includes(cat.mode) && !cat.sipping) setMode('cafe', 'Se terminó el café: recargando');
+  if (cat.mode === 'cafe' && d < 12) {
+    cat.coffee = Math.min(1, cat.coffee + dt * 0.5);
+    if (cat.coffee >= 1 && cat.modeT > 2) setMode(cat.prevWork, '');
+  }
+  // vapor
+  if (cat.mugWorld) emitSteam(cat.mugWorld[0], cat.mugWorld[1], (0.6 + cat.coffee * 2.2) * sp, dt, 0.9);
+  emitSteam(812, 568, cat.mode === 'cafe' ? 4 : 0.7, dt, 1.2);
+}
+
+/* ---------- Mini gatos (subagentes) ---------- */
+const MINI_ACTS = { codigo: ['teclear', 'teclear', 'mouse', 'lupa', 'leer'], plan: ['senalar', 'pensar', 'nota', 'marcador'], banco: ['soldar', 'destornillar', 'martillar', 'medir', 'inspeccionar'] };
+const COLLARS = ['#4aa3c7', '#c75a8c', '#7fbf4a', '#d9a03a', '#8a70d6'];
+let collarIdx = 0;
+const subWaiting = [];
+function spawnSub(label, id) {
+  if (subs.length >= 3) { subQueue++; subWaiting.push([label, id]); refreshUI(); return; }
+  const keys = ['codigo', 'plan', 'banco'];
+  const free = keys.filter(k => !subs.some(m => m.work === k));
+  const work = free[(Math.random() * free.length) | 0] || keys[(Math.random() * 3) | 0];
+  const [sx, sy] = { codigo: [536, 470], plan: [645, 424], banco: [1052, 514] }[work];
+  const off = [0, 0];
+  subs.push({
+    x: 640 + Math.random() * 50, y: 700, appear: 0, vx: 0, vy: 0, a: -Math.PI / 2, spin: 0, wheel: 0, swivel: 0,
+    mini: true, scale: 0.62, phOff: Math.random() * 10, act: null, mode: work, work, phase: 'go', tx: sx + off[0] + (Math.random() - 0.5) * 30, ty: sy + off[1],
+    timer: 0, lean: 0, blink: 0, blinkT: 1, ear: 0, earT: 2, armPh: 0, tailPh: Math.random() * 6, err: 0, look: 0,
+    hasMug: false, paper: false, sip: 0, armAmp: 1, label: label || 'Subagente', id: id || null,
+    pal: { body: '#5d5f6b', shade: '#4d4f5a', high: '#7d808d', eye: '#f0c25a', inner: '#8a6a78', collar: COLLARS[collarIdx++ % COLLARS.length], led: '#fff2c0' },
+  });
+  poof(subs[subs.length - 1].x, 700, 8); if (window.EXTRA) EXTRA.sfx('pop');
+  refreshUI();
+}
+function releaseSub(id) {
+  const m = subs.find(o => o.id === id);
+  if (m) { m.done = true; if (m.phase === 'work') m.workFor = Math.min(m.workFor, m.timer + 1.2); return; }
+  const w = subWaiting.findIndex(o => o[1] === id);
+  if (w >= 0) { subWaiting.splice(w, 1); subQueue = Math.max(0, subQueue - 1); refreshUI(); }
+}
+function updateSubs(dt) {
+  for (let i = subs.length - 1; i >= 0; i--) {
+    const m = subs[i];
+    m.timer += dt;
+    m.armPh += dt * 10; m.tailPh += dt * 3;
+    m.blinkT -= dt; if (m.blinkT < 0) { m.blink = 1; m.blinkT = 2 + Math.random() * 3; }
+    m.blink = Math.max(0, m.blink - dt * 7);
+    let face = STATIONS[m.work].face, tx = m.tx, ty = m.ty;
+    if (m.phase === 'return' || m.phase === 'hand') {
+      const side = m.x < cat.x ? -1 : 1;
+      const idx = subs.filter(o => o !== m && (o.phase === 'return' || o.phase === 'hand') && subs.indexOf(o) < i).length; tx = cat.x + side * (62 + idx * 30); ty = cat.y + 22 + idx * 16; face = [cat.x - m.x, cat.y - m.y];
+    }
+    if (m.phase === 'exit') { tx = 662; ty = 702; }
+    if (m.phase === 'go' || m.phase === 'work') { const L = STATIONS[m.work].light; face = [L[0] - m.x, L[1] - m.y]; }
+    const d = roll(m, tx, ty, 200, dt, face);
+    const working = m.phase === 'work';
+    m.lean = lerp(m.lean, working ? 0.85 : 0, dt * 6);
+    m.armAmp = working ? 1.6 : 1;
+    if (working && d < 20) {
+      if (!m.act || m.act.t >= m.act.d) {
+        const opts = MINI_ACTS[m.work].filter(n => !m.act || n !== m.act.n);
+        m.act = { n: opts[(Math.random() * opts.length) | 0], d: 2.5 + Math.random() * 2.5, t: 0 };
+      }
+      m.act.t += dt;
+      const tw = m.tipWorld, an = m.act.n;
+      if (tw && an === 'soldar' && Math.random() < dt * 10) particles.push({ k: 'spark', x: tw[0], y: tw[1], vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 60 - 10, life: 0.3, max: 0.3 });
+      if (an === 'martillar') { const h = (T * 2.2 + m.phOff) % 1; if (m.hamPrev !== undefined && h < m.hamPrev && tw) { for (let k = 0; k < 3; k++) particles.push({ k: 'spark', x: tw[0], y: tw[1], vx: (Math.random() - 0.5) * 90, vy: -Math.random() * 60, life: 0.25, max: 0.25 }); popWord(tw[0] + 4, tw[1] - 12, '¡toc!', '#ffe0a0', 11); } m.hamPrev = h; }
+      if (an === 'teclear' && window.EXTRA && Math.random() < dt * 4) EXTRA.sfx('key');
+    } else m.act = null;
+    m.armPh += working ? dt * 8 : 0;
+    m.mode = working ? m.work : 'espera';
+    if (working) {
+      // destellos de trabajo con el color de su collar
+      const L = STATIONS[m.work].light, dx = L[0] - m.x, dy = L[1] - m.y, dn = Math.hypot(dx, dy) || 1;
+      const fx = m.x + dx / dn * 18, fy = m.y - 46 + dy / dn * 8;
+      if (Math.random() < dt * 2) particles.push({ k: 'bit', x: fx + (Math.random() - 0.5) * 10, y: fy, vy: -18 - Math.random() * 14, col: m.pal.collar, life: 1.1, max: 1.1, r: Math.random() * 6 });
+      if (false) particles.push({ k: 'spark', x: fx, y: fy + 6, vx: (Math.random() - 0.5) * 80, vy: -Math.random() * 70 - 10, life: 0.4, max: 0.4 });
+      m.glow = [fx, fy];
+      m.wordT = (m.wordT || 1 + Math.random() * 2) - dt;
+      if (m.wordT <= 0) { m.wordT = 2.4 + Math.random() * 2.4; const wl = (m.act && WORDS[m.act.n]) || ['tic', 'tac', 'bip']; const [wx, wy] = m.tipWorld || [fx, fy]; popWord(wx, wy - 16, wl[(Math.random() * wl.length) | 0], m.pal.collar, 12); }
+      if (Math.random() < dt * 2) popStars(fx, fy, 1, hexRgb(m.pal.collar), 10);
+    } else m.glow = null;
+    if (m.phase === 'go' && d < 8) { m.phase = 'work'; m.timer = 0; m.workFor = m.id ? (m.done ? 1.5 : 900) : 6 + Math.random() * 3; }
+    else if (m.phase === 'work' && m.timer > m.workFor) { m.phase = 'return'; m.paper = true; }
+    else if (m.phase === 'return' && d < 10) { m.phase = 'hand'; m.timer = 0; cat.look = m.x < cat.x ? -1 : 1; }
+    else if (m.phase === 'hand' && m.timer > 1.3) { m.phase = 'exit'; m.paper = false; cat.paperT = 2; }
+    else if (m.phase === 'exit' && d < 14 && !m.leaving) { m.leaving = true; poof(m.x, m.y, 8); if (window.EXTRA) EXTRA.sfx('pop'); }
+    else if (m.phase === 'exit' && m.leaving && m.appear <= 0) {
+      subs.splice(i, 1);
+      if (subQueue > 0) { subQueue--; const w = subWaiting.shift() || []; spawnSub(w[0], w[1]); }
+      refreshUI();
+    }
+  }
+}
+
+/* ---------- Bucle principal ---------- */
+cat.scale = 1.12;
+let last = performance.now();
+let RAF = cb => requestAnimationFrame(cb);
+let pointer = null;
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; T += dt;
+  eachCat(() => updateCat(dt)); updateSubs(dt); updateParticles(dt);
+  if (window.EXTRA) EXTRA.update(dt);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  drawTrails();
+  drawStationFX(dt);
+  if (window.EXTRA) EXTRA.drawUnder(dt);
+  subs.forEach(m => { if (m.glow) glow(m.glow[0], m.glow[1], 22, 0.35, hexRgb(m.pal.collar)); });
+  for (let i = ghosts.length - 1; i >= 0; i--) if (ghosts[i].appear <= 0) ghosts.splice(i, 1);
+  [...allCats(), ...subs, ...ghosts].sort((p, q) => p.y - q.y).forEach(drawChar);
+  deskFront();
+  if (cat.act && cat.act.n === 'marcador' && cat.tipWorld && cat.laserAim) {
+    const [x1, y1] = cat.tipWorld, [x2, y2] = cat.laserAim;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = 'rgba(255,60,50,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,120,100,.8)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    glow(x2, y2, 10, 0.9, '255,70,50'); glow(x1, y1, 5, 0.8, '255,70,50');
+  }
+  drawParticles();
+  if (window.EXTRA) EXTRA.drawOver(dt);
+  document.getElementById('cafeFill').style.width = (cat.coffee * 100).toFixed(0) + '%';
+  RAF(frame);
+}
+RAF(frame);
+
+/* ---------- Interacción: clic en estaciones y tooltips ---------- */
+const tip = document.getElementById('tip');
+function toCanvas(e) { const r = live.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height, r]; }
+function hitStation(x, y) {
+  for (const k of HIT_ORDER) for (const [x1, y1, x2, y2] of STATIONS[k].hit) if (x >= x1 && x <= x2 && y >= y1 && y <= y2) return k;
+  return null;
+}
+function hitPlugin(x, y) { return PLUGINS.find(p => Math.hypot(p.led[0] - x, p.led[1] - y) < 8); }
+function hitCat(x, y) { const s = cat.drawScale || 1; return Math.hypot(x - cat.x, (y - (cat.y - 70 * s)) * 0.8) < 48 * s; }
+live.addEventListener('mousemove', e => {
+  const [x, y, r] = toCanvas(e);
+  pointer = { x, y, t: T };
+  if (hitCat(x, y)) { tip.innerHTML = `<b>${(window.catName || 'Claude').replace(/</g, '&lt;')}</b><br>${tr('Hacele una caricia')}`; tip.style.opacity = 1; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 200) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px'; live.style.cursor = 'pointer'; return; }
+  const p = hitPlugin(x, y), k = p ? null : hitStation(x, y);
+  if (p || k) {
+    tip.innerHTML = p ? `<b>${p.name}</b><br>${PSTATE[p.state]}` : `<b>${STATIONS[k].name}</b><br>${STATIONS[k].desc}`;
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 200) + 'px';
+    tip.style.top = (e.clientY - r.top + 14) + 'px';
+    live.style.cursor = 'pointer';
+  } else { tip.style.opacity = 0; live.style.cursor = 'default'; }
+});
+live.addEventListener('mouseleave', () => tip.style.opacity = 0);
+live.addEventListener('click', e => {
+  const [x, y] = toCanvas(e);
+  if (hitCat(x, y)) { setMode('caricia'); if (window.EXTRA) EXTRA.sfx('purr'); return; }
+  const p = hitPlugin(x, y);
+  if (p) { cyclePlugin(p); return; }
+  const k = hitStation(x, y);
+  if (k) setMode(k, '');
+});
+
+/* ---------- Barra de controles ---------- */
+const modesEl = document.getElementById('modes');
+['espera', 'codigo', 'plan', 'banco'].forEach(m => {
+  const b = document.createElement('button'); b.textContent = MODE_LABEL[m]; b.dataset.mode = m;
+  b.onclick = () => setMode(m, ''); modesEl.appendChild(b);
+});
+document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => setMode(b.dataset.ev, ''));
+document.getElementById('hyper').onclick = () => { cat.hyper = !cat.hyper; refreshUI(); };
+document.getElementById('sub').onclick = () => spawnSub();
+document.getElementById('refill').onclick = () => setMode('cafe', 'Recargando café');
+const plEl = document.getElementById('plugins');
+PLUGINS.forEach(p => {
+  const c = document.createElement('span'); c.className = 'chip'; c.id = 'pl-' + p.id;
+  c.onclick = () => cyclePlugin(p); plEl.appendChild(c);
+});
+function cyclePlugin(p) {
+  const order = ['idle', 'activo', 'ok', 'error', 'off'];
+  p.state = order[(order.indexOf(p.state) + 1) % order.length];
+  if (p.state === 'activo') setMode(p.st, p.name);
+  if (p.state === 'error') setMode('error', p.name + ' falló');
+  refreshUI();
+}
+function refreshUI() {
+  const cat = CAT1;
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === cat.mode));
+  document.getElementById('hyper').classList.toggle('on', cat.hyper);
+  document.getElementById('demo').classList.toggle('on', demo.on);
+  const subTxt = subs.length ? `${tr(' · Subagentes trabajando: ')}${subs.length}${subQueue ? ' (+' + subQueue + tr(' en cola)') : ''}` : '';
+  const esc = v => String(v).replace(/[<&]/g, c => (c === '<' ? '&lt;' : '&amp;'));
+  const line = c => `<b>${MODE_LABEL[c.mode]}</b>${c.detalle ? ' — ' + esc(tr(c.detalle)) : ''}${c.hyper ? ' · ' + tr('Hyper-foco') : ''}`;
+  const stEl = document.getElementById('status'), stHtml = line(cat) + subTxt + (CAT2 ? `<span class="otro"><i style="background:${CAT2.pal.collar}"></i>${line(CAT2)}</span>` : '');
+  if (stEl.innerHTML !== stHtml) {
+    stEl.innerHTML = stHtml;
+    // al cambiar de tarea el texto entra suave, en vez de saltar
+    if (stEl.dataset.m !== cat.mode) { stEl.dataset.m = cat.mode; stEl.classList.remove('swap'); void stEl.offsetWidth; stEl.classList.add('swap'); }
+  }
+  PLUGINS.forEach(p => {
+    const c = document.getElementById('pl-' + p.id);
+    if (c) c.style.display = p.hidden ? 'none' : '';
+    if (c) c.innerHTML = `<span class="dot" style="background:${PCOLOR[p.state]}"></span>${p.name} · ${PSTATE[p.state]}`;
+  });
+}
+
+/* ---------- API para conectar eventos reales ---------- */
+function pluginFor(name) {
+  const n = name.toLowerCase();
+  return PLUGINS.find(p => p.keys.some(k => n.includes(k)));
+}
+function routeTool(tool) {
+  const t = tool.toLowerCase();
+  if (t === 'skill') return { mode: 'skill', det: 'Aprendiendo una skill' };
+  if (/^(read|grep|glob|ls)$/.test(t)) return { mode: 'codigo', det: 'Leyendo y buscando en el código' };
+  if (/^(edit|write|multiedit|notebookedit)$/.test(t)) return { mode: 'codigo', det: 'Editando archivos' };
+  if (/^(bash|powershell)$/.test(t)) return { mode: 'banco', det: 'Corriendo comandos' };
+  if (/todo|update_plan|plan/.test(t)) return { mode: 'plan', det: 'Armando la lista de tareas' };
+  if (/^(agent|task)$/.test(t)) return { sub: true };
+  if (/askuserquestion/.test(t)) return { mode: 'permiso', det: 'Tiene una pregunta para vos' };
+  const p = pluginFor(t);
+  if (p) return { plugin: p, mode: p.st, det: p.name };
+  return { mode: 'codigo', det: tool.replace(/^mcp__/i, '').split('__').map(x => x.replace(/[_-]+/g, ' ')).join(' › ') };
+}
+const taller = {
+  /** Cambia el estado: espera | codigo | plan | banco | cafe | pensando | permiso | error | listo */
+  estado(m, detalle = '') { setMode(m, detalle); },
+  /** Evento genérico: { modulo, estado, detalle } */
+  emit({ modulo, estado = 'activo', detalle = '' } = {}) {
+    if (modulo && MODE_LABEL[modulo]) return setMode(modulo, detalle);
+    const p = modulo && (PLUGINS.find(x => x.id === modulo) || pluginFor(modulo));
+    if (p) {
+      p.state = { activo: 'activo', ok: 'ok', listo: 'ok', error: 'error', off: 'off', idle: 'idle' }[estado] || 'activo';
+      if (p.state === 'activo') setMode(p.st, detalle || p.name);
+      if (p.state === 'error') setMode('error', detalle || p.name + ' falló');
+      refreshUI(); return;
+    }
+    if (estado === 'error') setMode('error', detalle);
+  },
+  /** Una herramienta de Claude Code empieza (fase 'inicio') o termina (fase 'fin' / 'error') */
+  herramienta(nombre, fase = 'inicio', detalle) {
+    const r = routeTool(nombre);
+    if (r.sub) { if (fase === 'inicio') spawnSub(detalle); return; }
+    if (fase === 'inicio') {
+      if (r.plugin) r.plugin.state = 'activo'; setMode(r.mode, detalle || r.det);
+      const n = nombre.toLowerCase();
+      cat.hint = TOOL_HINT[n] || (/^(bash|powershell)$/.test(n) ? ['soldar', 'destornillar', 'martillar', 'medir'][(Math.random() * 4) | 0] : null);
+    }
+    else { if (r.plugin) r.plugin.state = fase === 'error' ? 'error' : 'ok'; if (fase === 'error') setMode('error', detalle || nombre + ' falló'); }
+    refreshUI();
+  },
+  subagente(etiqueta) { spawnSub(etiqueta); },
+  cafe(nivel) { cat.coffee = clamp(nivel, 0, 1); },
+  hyperfoco(on = true) { cat.hyper = on; refreshUI(); },
+};
+window.taller = taller;
+
+/* ---------- Demo: una sesión de trabajo simulada ---------- */
+const DEMO = [
+  ['estado', 'pensando', 'Leyendo tu pedido', 2.5],
+  ['herramienta', 'update_plan', 'Armando el plan', 4],
+  ['herramienta', 'Grep', 'Buscando dónde vive el login', 3],
+  ['herramienta', 'Read', 'Leyendo auth.ts', 3],
+  ['subagente', 'Revisar tests', null, 0.5],
+  ['herramienta', 'Edit', 'Editando auth.ts', 4.5],
+  ['herramienta', 'mcp__github__create_pull_request', 'Preparando el PR', 3],
+  ['herramienta', 'Bash', 'npm test', 3.5],
+  ['estado', 'error', '2 tests fallaron', 2.8],
+  ['herramienta', 'Edit', 'Arreglando el test', 3],
+  ['herramienta', 'Bash', 'npm test', 3],
+  ['estado', 'listo', 'Tests en verde', 3],
+  ['herramienta', 'AskUserQuestion', '¿Abro el PR?', 4],
+  ['estado', 'espera', '', 4],
+];
+const demo = { on: false, i: 0, timer: null };
+function demoStep() {
+  if (!demo.on) return;
+  const [kind, a, b, dur] = DEMO[demo.i % DEMO.length];
+  if (kind === 'estado') taller.estado(a, b);
+  if (kind === 'herramienta') taller.herramienta(a, 'inicio', b);
+  if (kind === 'subagente') taller.subagente(a);
+  PLUGINS.forEach(p => { if (p.state === 'activo' && !(kind === 'herramienta' && pluginFor(a) === p)) p.state = 'ok'; });
+  demo.i++; refreshUI();
+  demo.timer = setTimeout(demoStep, dur * 1000);
+}
+document.getElementById('demo').onclick = () => {
+  demo.on = !demo.on; clearTimeout(demo.timer);
+  if (demo.on) demoStep(); refreshUI();
+};
+refreshUI();
+</script>
+<script src="extras.js"></script>
+<script src="ambiente.js"></script>
+<script src="limites.js"></script>
+</body>
+</html>

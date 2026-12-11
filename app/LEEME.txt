@@ -1,0 +1,149 @@
+TALLER DEL GATO
+===============
+(English below)
+
+Un gatito negro en su taller que muestra, en vivo, lo que está haciendo Claude Code:
+lee en la biblioteca, programa en la compu, suelda en el banco, hace commits en la mesa
+de Git, toma café cuando se llena la memoria, festeja cuando termina y te mira cuando
+necesita tu permiso. Si Claude lanza subagentes, aparecen mini gatos que ayudan.
+
+QUÉ NECESITÁS
+- Windows 10 u 11 (64 bits).
+- Claude Code instalado y usado en esta compu.
+- Nada más: no hace falta Python ni instalar nada.
+
+CÓMO ABRIRLO
+1. Descomprimí la carpeta donde quieras (por ejemplo en Documentos).
+2. Abrí "Taller del gato.exe".
+   La primera vez, Windows puede avisar "Windows protegió tu PC" porque la app no está
+   firmada: tocá "Más información" y después "Ejecutar de todas formas".
+3. Aparece la habitación flotando abajo a la derecha. Ya está mirando tus sesiones de
+   Claude Code.
+
+CONECTARLO DEL TODO (opcional, recomendado)
+Sin hacer nada, el taller lee los registros de Claude Code y ve casi todo. Para que además
+vea cuándo te pide permiso, y reaccione al instante:
+  clic derecho en la habitación → Ajustes… → "Conectar en 1 clic".
+Eso agrega unos hooks a ~/.claude/settings.json (antes guarda una copia en
+settings.json.antes-del-taller, y no toca tus otros hooks). "Desconectar" los saca.
+Si el taller está cerrado, Claude Code sigue andando normal.
+
+LÍMITES DE TU PLAN
+- Con "Conectar en 1 clic" también se suma la barra de estado de Claude Code (si ya tenías
+  una propia, no se toca). Por ahí llega el % usado de tu límite de 5 horas y del semanal.
+  Es el % de toda tu cuenta: incluye lo que gastás en el chat de Claude.
+- Cuando te queda poco (80 % y 90 %), el gato avisa y aparece un despertador.
+- Si llegás al tope, los gatos se duermen y el despertador marca la hora exacta en que se
+  renueva. A esa hora suena y vuelven a trabajar.
+- El calendario de la pared muestra tu semana: pasá el mouse por encima.
+- En Ajustes elegí tu plan (Pro, Max, Team o API). Con API no hay límites: el calendario
+  muestra el costo estimado.
+
+LOGROS
+Hay 31 logros (algunos secretos). Los que ganás aparecen como trofeos en el estante:
+hacé clic en el estante para verlos todos, con el progreso de cada uno.
+
+EL CHAT NORMAL DE CLAUDE (opcional, Chrome o Edge)
+La carpeta "extension-chrome" es una extensión para que el gato muestre también lo que
+pasa en el chat de claude.ai (pensando, escribiendo, buscando en la web, terminó) y lea
+el % de tus límites aunque no uses Claude Code.
+1. Abrí chrome://extensions (en Edge: edge://extensions).
+2. Activá "Modo de desarrollador".
+3. "Cargar descomprimida" → elegí la carpeta extension-chrome.
+No lee ni manda el texto de tus mensajes: solo esos estados, y solo al taller de tu compu.
+Usa la misma consulta que la página de uso de claude.ai; si claude.ai cambia, puede dejar
+de leer el % hasta que se actualice la extensión.
+
+CÓMO SE USA
+- Arrastrá la habitación para moverla. Agrandala desde la esquina o con Ctrl + ruedita.
+- Clic derecho: Ajustes, tamaño, siempre arriba, ocultar, cerrar.
+- En Ajustes: idioma (español / inglés), colores del gato, sonidos, abrir con Windows.
+- Pasá el mouse por los objetos para ver qué son.
+
+PRIVACIDAD
+Todo queda en tu compu. El taller solo ve qué herramienta usa Claude (leer, editar,
+correr un comando…), el nombre del archivo o el comando abreviado y si salió bien o mal.
+No ve tus mensajes, las respuestas de Claude ni el contenido de tus archivos.
+Nada sale a internet.
+
+CÓMO SACARLO
+1. Ajustes → "Desconectar" (si lo habías conectado; saca los hooks y la barra de estado)
+   y destildá "Abrir con Windows". Si instalaste la extensión, quitala en chrome://extensions.
+2. Cerrá el taller y borrá la carpeta.
+
+
+-------------------------------------------------------------------------------
+
+THE CAT'S WORKSHOP
+==================
+
+A little black cat in its workshop that shows, live, what Claude Code is doing:
+it reads at the bookshelf, codes at the computer, solders at the bench, commits at the
+Git table, drinks coffee when the context fills up, celebrates when it's done and looks
+at you when it needs your permission. When Claude launches subagents, mini cats show up
+to help.
+
+WHAT YOU NEED
+- Windows 10 or 11 (64-bit).
+- Claude Code installed and used on this computer.
+- Nothing else: no Python, no installer.
+
+HOW TO OPEN IT
+1. Unzip the folder anywhere (for example in Documents).
+2. Open "Taller del gato.exe".
+   The first time, Windows may say "Windows protected your PC" because the app isn't
+   signed: click "More info" and then "Run anyway".
+3. The room appears floating at the bottom right. It's already watching your Claude Code
+   sessions.
+
+FULL CONNECTION (optional, recommended)
+Out of the box the workshop reads Claude Code's local logs and sees almost everything.
+To also see permission requests, and react instantly:
+  right-click the room → Ajustes… (Settings) → "Connect in 1 click".
+This adds a few hooks to ~/.claude/settings.json (it first saves a copy as
+settings.json.antes-del-taller and leaves your other hooks alone). "Disconnect" removes
+them. If the workshop is closed, Claude Code keeps working normally.
+
+YOUR PLAN'S LIMITS
+- "Connect in 1 click" also adds Claude Code's status line (if you already had your own,
+  it's left alone). That's where the % used of your 5-hour and weekly limits comes from.
+  It's your whole account's %: it includes what you use in the Claude chat.
+- When you're running low (80% and 90%), the cat warns you and an alarm clock shows up.
+- If you hit the limit, the cats fall asleep and the clock shows the exact reset time.
+  At that time it rings and they get back to work.
+- The wall calendar shows your week: hover over it.
+- In Settings pick your plan (Pro, Max, Team or API). With the API there are no limits:
+  the calendar shows the estimated cost.
+
+ACHIEVEMENTS
+There are 31 achievements (some secret). The ones you earn show up as trophies on the
+shelf: click the shelf to see them all, with the progress of each one.
+
+THE REGULAR CLAUDE CHAT (optional, Chrome or Edge)
+The "extension-chrome" folder is an extension so the cat also shows what happens in the
+claude.ai chat (thinking, writing, searching the web, done) and reads the % of your limits
+even if you don't use Claude Code.
+1. Open chrome://extensions (in Edge: edge://extensions).
+2. Turn on "Developer mode".
+3. "Load unpacked" → pick the extension-chrome folder.
+It doesn't read or send the text of your messages: only those states, and only to the
+workshop on your computer. It uses the same request as claude.ai's usage page; if claude.ai
+changes, it may stop reading the % until the extension is updated.
+
+HOW TO USE IT
+- Drag the room to move it. Resize it from the corner or with Ctrl + mouse wheel.
+- Right-click: settings, size, always on top, hide, close.
+- In Settings: language (Spanish / English), cat colors, sounds, open with Windows.
+- Hover over objects to see what they are.
+
+PRIVACY
+Everything stays on your computer. The workshop only sees which tool Claude uses (read,
+edit, run a command…), the file name or a shortened command, and whether it worked.
+It doesn't see your messages, Claude's replies or your files' contents.
+Nothing goes to the internet.
+
+HOW TO REMOVE IT
+1. Settings → "Disconnect" (if you connected it; removes the hooks and the status line)
+   and untick "Open with Windows". If you installed the extension, remove it in
+   chrome://extensions.
+2. Close the workshop and delete the folder.

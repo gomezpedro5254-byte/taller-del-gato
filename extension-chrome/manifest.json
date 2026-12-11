@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Taller del gato · chat de Claude",
+  "version": "1.0.0",
+  "description": "Le cuenta al Taller del gato (que corre en tu compu) qué hace el chat de claude.ai y cuánto te queda de tus límites.",
+  "icons": { "16": "icono16.png", "48": "icono48.png", "128": "icono128.png" },
+  "action": { "default_popup": "popup.html", "default_icon": { "16": "icono16.png", "48": "icono48.png" } },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{ "matches": ["https://claude.ai/*"], "js": ["content.js"], "run_at": "document_idle" }],
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1/*"]
+}

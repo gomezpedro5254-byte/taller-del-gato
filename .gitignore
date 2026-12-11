@@ -1,0 +1,17 @@
+# dependencias y compilados
+app/node_modules/
+app/web/
+dist/
+compartir/
+__pycache__/
+*.pyc
+
+# cosas de cada compu
+.claude/
+config.json
+
+# material pesado o viejo (los videos van en los Releases)
+videos/*.mp4
+videos/*.webm
+videos/*.png
+assets/gato/viejas/

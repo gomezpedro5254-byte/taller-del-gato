@@ -1,0 +1,16 @@
+{
+  "name": "taller-del-gato",
+  "version": "1.1.0",
+  "description": "El taller del gato flotando en el escritorio: muestra en vivo lo que hace Claude Code.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "empaquetar": "node preparar.js && electron-packager . \"Taller del gato\" --platform=win32 --arch=x64 --icon=icono.ico --out=../dist --overwrite --asar",
+    "compartir": "node preparar.js && electron-packager . \"Taller del gato\" --platform=win32 --arch=x64 --icon=icono.ico --out=../compartir --overwrite --asar"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.7.0"
+  }
+}

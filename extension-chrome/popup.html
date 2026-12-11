@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px "Segoe UI", system-ui, sans-serif; background: #231f1b; color: #ece3d6; margin: 0; padding: 14px 16px; width: 270px; }
+  h1 { font-size: 14px; color: #ffdca6; margin: 0 0 10px; font-weight: 600; }
+  .fila { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  .punto { width: 9px; height: 9px; border-radius: 50%; background: #6b6157; flex: none; }
+  .punto.ok { background: #7fd36a; } .punto.mal { background: #e8705a; }
+  .bar { flex: 1; height: 6px; border-radius: 3px; background: #3a3129; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #7fd36a; }
+  small { color: #a69b8e; display: block; line-height: 1.4; }
+  label { color: #a69b8e; font-size: 12px; }
+  input { width: 70px; background: #2e2720; color: #ece3d6; border: 1px solid #4a4037; border-radius: 6px; padding: 3px 6px; }
+  hr { border: 0; border-top: 1px solid #3a3129; margin: 12px 0; }
+</style>
+</head>
+<body>
+  <h1>🐱 Taller del gato</h1>
+  <div class="fila"><span class="punto" id="dot"></span><span id="estado">…</span></div>
+  <div id="limites"></div>
+  <hr>
+  <small>Mira el chat de claude.ai y le cuenta al taller de tu compu cuándo Claude piensa, escribe o termina, y el % de tus límites. No lee ni manda el texto de tus mensajes. Nada sale a internet.</small>
+  <hr>
+  <div class="fila"><label for="puerto">Puerto del taller</label><input id="puerto" type="number" min="1" max="65535"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

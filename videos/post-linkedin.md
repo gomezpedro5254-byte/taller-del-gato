@@ -6,7 +6,7 @@ Quiero publicar un post en LinkedIn sobre un proyecto mío, con un video.
 
 - Video en inglés: E:\CALUDE GATO\videos\promo-linkedin-en.mp4 (va con el texto en inglés)
 - Video en español: E:\CALUDE GATO\videos\promo-linkedin.mp4 (va con el texto en español)
-- Los dos son horizontales, 1920×1080, 29 s, con sonido.
+- Los dos son horizontales, 1920×1080, 31 s, con sonido.
 - Repositorio: https://github.com/gomezpedro5254-byte/taller-del-gato
 - Descarga para Windows: https://github.com/gomezpedro5254-byte/taller-del-gato/releases/tag/v1.1.0
 
@@ -28,6 +28,7 @@ Mientras Claude Code trabaja en tus proyectos, en una ventanita de tu escritorio
 
 → programa en la PC cuando edita código
 → corre los tests en el banco (y si fallan, sale humo)
+→ estudia en su mesa cuando aprende una skill y usa tus plugins y conectores (MCP)
 → hace commit y merge en el monitor
 → despega un cohete desde el piso cuando hacés deploy
 → si abrís otra charla, aparece un segundo gato
@@ -54,6 +55,7 @@ While Claude Code works on your projects, a little window on your desktop shows 
 
 → coding at the PC when it edits files
 → running tests at the workbench (smoke comes out when they fail)
+→ studying at its desk when it learns a skill, and using your plugins and connectors (MCP)
 → committing and merging on the monitor
 → launching a rocket from the floor when you deploy
 → open another chat and a second cat shows up

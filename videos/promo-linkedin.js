@@ -77,7 +77,10 @@
   const stream = rec.captureStream(FPS);
   if (dest) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   const chunks = [];
-  const mr = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9,opus', videoBitsPerSecond: 12e6 });
+  // VP9 en 1080p puede no dar abasto y repetir cuadros: primero H.264 (suele ir por la placa de video), después VP8
+  const MIME = ['video/webm;codecs=h264,opus', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus'].find(m => MediaRecorder.isTypeSupported(m));
+  window.PROMO_MIME = MIME;
+  const mr = new MediaRecorder(stream, { mimeType: MIME, videoBitsPerSecond: 16e6 });
   mr.ondataavailable = e => e.data.size && chunks.push(e.data);
   const hecho = new Promise(r => { mr.onstop = r; });
 

@@ -4,7 +4,7 @@
 
 Quiero publicar un post en LinkedIn sobre un proyecto mío, con un video.
 
-- Video en inglés: E:\CALUDE GATO\videos\promo-linkedin-en.mp4 (va con el texto en inglés)
+- Video en inglés: E:\CALUDE GATO\videos\promo-linkedin-en.mp4 (va con el texto en inglés; 1920×1080, 35 s, terminal + taller, con música)
 - Video en español: E:\CALUDE GATO\videos\promo-linkedin.mp4 (va con el texto en español)
 - Los dos son horizontales, 1920×1080, 31 s, con sonido.
 - Repositorio: https://github.com/gomezpedro5254-byte/taller-del-gato

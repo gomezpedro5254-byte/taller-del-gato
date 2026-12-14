@@ -78,7 +78,10 @@ function ambUpdate(dt) {
 const SCREENS = [{ q: [[311, 300], [377, 283], [311, 357]], c: [344, 322] }, { q: [[386, 280], [456, 274], [386, 330]], c: [421, 302] }];
 AMB.scr = { sleep: 0, flash: 0 };
 function drawScreens(dt) {
-  const idle = CAT1.mode === 'dormir' || ((CAT1.idleSec || 0) > 120 && act.codigo < 0.2);
+  // se apagan solo si ningún gato está trabajando en la PC (antes miraba solo al gato 1)
+  const enPC = c => c && c.mode !== 'dormir' && (c.station === 'codigo' || c.station === 'git');
+  const idle = !enPC(CAT1) && !enPC(typeof CAT2 !== 'undefined' ? CAT2 : null) &&
+    (CAT1.mode === 'dormir' || ((CAT1.idleSec || 0) > 120 && act.codigo < 0.2 && act.git < 0.2));
   const S = AMB.scr, was = S.sleep > 0.5;
   S.sleep = lerp(S.sleep, idle ? 1 : 0, 1 - Math.exp(-dt * (idle ? 0.8 : 5)));
   if (was && S.sleep <= 0.5) S.flash = 1;

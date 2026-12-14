@@ -7,6 +7,7 @@ document.documentElement.lang = LANG;
 
 const EN = {
   // límites, calendario y logros
+  '¡online!': 'online!', '¡pfff!': 'pfff!', 'Compuerta del cohete (deploy)': 'Rocket hatch (deploy)', 'desde el chat': 'from the chat',
   'Git en la PC': 'Git on the PC', 'Commits, ramas, merges y pull requests': 'Commits, branches, merges and pull requests',
   'El chat de Claude está usando tu compu': 'The Claude chat is using your computer', 'El chat de Claude empezó a usar tu compu': 'The Claude chat started using your computer', 'El chat de Claude guardó un archivo en tu compu': 'The Claude chat saved a file on your computer', 'El chat de Claude guardó': 'The Claude chat saved', 'archivos en tu compu': 'files on your computer', '¡guardado!': 'saved!', 'El chat guardó un archivo en tu compu': 'The chat saved a file on your computer', 'El chat guardó': 'The chat saved',
   'Del chat y los límites:': 'Chat and limits:', ' con la extensión de Chrome, del chat de claude.ai ve solo si Claude está pensando, escribiendo o terminó. El % usado de tus límites llega por la extensión o por la barra de estado de Claude Code.': ' with the Chrome extension, from the claude.ai chat it only sees whether Claude is thinking, writing or done. The % used of your limits comes from the extension or from Claude Code\'s status line.',

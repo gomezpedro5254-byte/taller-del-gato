@@ -255,7 +255,7 @@ function drawDespertador(dt) {
     ctx.restore();
   }
   // cartelito con la hora
-  if (LIM.alpha > 0.3 && LIM.ring <= 0) {
+  if (LIM.alpha > 0.3 && LIM.ring <= 0 && (LIM.activo || aviso)) {   // al terminar de sonar ya no hay hora que mostrar
     const txt = LIM.activo ? horaDe(reset) : `${Math.round(aviso.pct)} %`;
     ctx.save(); ctx.globalAlpha = LIM.alpha; ctx.font = '700 11px "Segoe UI",sans-serif';
     const w = ctx.measureText(txt).width + 12, by = y - 62 * s;

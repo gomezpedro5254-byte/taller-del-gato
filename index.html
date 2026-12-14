@@ -327,7 +327,12 @@ const CAT1 = cat;
 let CAT2 = null;
 const allCats = () => (CAT2 ? [CAT1, CAT2] : [CAT1]);
 let eachCat = fn => fn();
-const spotOf = (c, k) => (c.spots && c.spots[k]) || STATIONS[k].spot;
+// si los dos gatos usan la PC a la vez (código o git), se separan: uno a la izquierda del teclado y el otro en la punta de la mesa
+const PC_ST = ['codigo', 'git'], DESK_PAR = { uno: [418, 444], dos: [572, 488] };
+const spotOf = (c, k) => {
+  if (PC_ST.includes(k) && CAT2 && PC_ST.includes(CAT1.station) && PC_ST.includes(CAT2.station)) return c === CAT2 ? DESK_PAR.dos : DESK_PAR.uno;
+  return (c.spots && c.spots[k]) || STATIONS[k].spot;
+};
 const subs = [];
 let subQueue = 0;
 const particles = [];

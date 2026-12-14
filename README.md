@@ -13,6 +13,11 @@ A cozy, illustrated isometric workshop where a black cat in a rolling chair show
 - **31 achievements**, some of them secret.
 - **The regular Claude chat (optional):** a Chrome/Edge extension so the cat also follows claude.ai.
 - **Desktop app:** a transparent, always-on-top window with just the room floating over your desktop.
+- **Gemini CLI too:** Settings › General › Gemini CLI connects it. Gemini's cat has violet eyes.
+- **Alerts:** a Windows notification when Claude asks for permission or finishes a long turn while you're looking elsewhere.
+- **Record a clip:** 6 seconds of the workshop as an MP4, ready to share (menu, or right-click in the desktop app).
+- **For streamers:** add `http://127.0.0.1:8791/?obs` as a Browser source in OBS (1344 × 756). Transparent background, just the room.
+- **Make the cats yours:** name, fur, eyes and collar for both cats. Christmas lights in December.
 - English and Spanish.
 
 ## Download (Windows)
@@ -39,7 +44,7 @@ Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and 
 
 ## Privacy
 
-The cat does not read your conversations. It only sees Claude Code's actions (which tool, the file name or a shortened command, success or failure, permission prompts, context size). The extension only sends whether Claude is thinking, writing or done, plus your limit %. Everything stays on your computer: a local server on 127.0.0.1, nothing is sent to the internet.
+The cat does not read your conversations. It only sees Claude Code's actions (which tool, the file name or a shortened command, success or failure, permission prompts, context size). The extension only sends whether Claude is thinking, writing or done, plus your limit %. Everything stays on your computer: a local server on 127.0.0.1, nothing is sent to the internet. The only thing it asks the internet is GitHub's latest version number, at most twice a day, and you can turn that off in Settings › General.
 
 ## License
 
@@ -57,9 +62,14 @@ Un taller isométrico ilustrado donde un gato negro en silla con ruedas muestra 
 - Si hay otra charla trabajando al mismo tiempo, aparece un segundo gato.
 - Te avisa cuando te queda poco del límite. Si llegás al tope, los gatos se duermen hasta que el despertador suena a la hora en que se renueva.
 - Tiene 31 logros.
+- También funciona con Gemini CLI (Ajustes › General › Gemini CLI): el gato de Gemini tiene ojos violeta.
+- Te avisa con una notificación de Windows cuando Claude te pide permiso o termina un turno largo y no estás mirando.
+- Graba clips de 6 segundos en MP4 para compartir.
+- Modo streamer para OBS: `http://127.0.0.1:8791/?obs`, con fondo transparente.
+- Los dos gatos se personalizan (nombre, pelaje, ojos y collar). En diciembre, luces de Navidad.
 
 **Descarga:** bajá el zip de [Releases](../../releases), descomprimilo y abrí `Taller del gato.exe`. Todos los pasos están en `LEEME - README.txt`, adentro del zip.
 
-**Privacidad:** el gato no lee tus conversaciones y todo queda en tu compu.
+**Privacidad:** el gato no lee tus conversaciones y todo queda en tu compu. Lo único que consulta afuera es el número de la última versión en GitHub, dos veces por día como mucho (se apaga en Ajustes › General).
 
 **Licencia:** el código es MIT.

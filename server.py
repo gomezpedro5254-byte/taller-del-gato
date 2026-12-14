@@ -147,6 +147,88 @@ def remove_hooks():
 
 
 # ---------------- uso por día y topes de límite ----------------
+# ---------- Gemini CLI: sus hooks se traducen a los de Claude Code ----------
+GEMINI_DIR = os.path.join(os.path.expanduser("~"), ".gemini")
+GEMINI_SETTINGS = os.path.join(GEMINI_DIR, "settings.json")
+GEM_EVENTS = {"SessionStart": "SessionStart", "BeforeAgent": "UserPromptSubmit", "BeforeTool": "PreToolUse",
+              "AfterTool": "PostToolUse", "Notification": "Notification", "PreCompress": "PreCompact", "AfterAgent": "Stop"}
+GEM_TOOL = {"run_shell_command": "Bash", "read_file": "Read", "read_many_files": "Read", "write_file": "Write",
+            "replace": "Edit", "glob": "Glob", "grep_search": "Grep", "search_file_content": "Grep", "list_directory": "Glob",
+            "google_web_search": "WebSearch", "web_fetch": "WebFetch", "activate_skill": "Skill", "write_todos": "TodoWrite",
+            "ask_user": "AskUserQuestion"}
+# curl.exe: en PowerShell "curl" es otra cosa. La respuesta del taller es "{}", que es lo que Gemini espera leer.
+GEMINI_CMD = (f'{"curl.exe" if os.name == "nt" else "curl"} -s -m 2 --connect-timeout 0.3 '
+              f'-H "Content-Type: application/json" --data-binary @- http://127.0.0.1:{PORT}/gemini')
+
+
+def gemini_ours(entry):
+    return any(f"127.0.0.1:{PORT}/gemini" in str(h.get("command", ""))
+               for h in (entry.get("hooks") or []) if isinstance(h, dict))
+
+
+def gemini_installed():
+    hooks = read_json(GEMINI_SETTINGS, {}).get("hooks") or {}
+    return all(any(isinstance(e, dict) and gemini_ours(e) for e in hooks.get(ev) or []) for ev in GEM_EVENTS)
+
+
+def install_gemini():
+    if not os.path.isdir(GEMINI_DIR):
+        raise ValueError("No encontré Gemini CLI en esta compu (~/.gemini)")
+    data = read_json(GEMINI_SETTINGS, None)
+    if data is None:
+        if os.path.exists(GEMINI_SETTINGS):
+            raise ValueError("settings.json de Gemini no se puede leer: no lo toco")
+        data = {}
+    else:
+        shutil.copyfile(GEMINI_SETTINGS, GEMINI_SETTINGS + ".antes-del-taller")
+    hooks = data.setdefault("hooks", {})
+    for ev in GEM_EVENTS:
+        lst = hooks.setdefault(ev, [])
+        if any(isinstance(e, dict) and gemini_ours(e) for e in lst):
+            continue
+        entry = {"hooks": [{"name": "taller-del-gato", "type": "command", "command": GEMINI_CMD, "timeout": 3000}]}
+        if ev in ("BeforeTool", "AfterTool"):
+            entry = {"matcher": "*", **entry}
+        lst.append(entry)
+    write_json(GEMINI_SETTINGS, data)
+
+
+def remove_gemini():
+    data = read_json(GEMINI_SETTINGS, None)
+    if not isinstance(data, dict) or not isinstance(data.get("hooks"), dict):
+        return
+    shutil.copyfile(GEMINI_SETTINGS, GEMINI_SETTINGS + ".antes-del-taller")
+    for ev in list(data["hooks"]):
+        lst = [e for e in data["hooks"][ev] or [] if not (isinstance(e, dict) and gemini_ours(e))]
+        if lst:
+            data["hooks"][ev] = lst
+        else:
+            del data["hooks"][ev]
+    if not data["hooks"]:
+        del data["hooks"]
+    write_json(GEMINI_SETTINGS, data)
+
+
+def from_gemini(d):
+    hook = GEM_EVENTS.get(d.get("hook_event_name"))
+    if not hook:
+        return None
+    name = str(d.get("tool_name") or "")
+    tool = GEM_TOOL.get(name) or ("mcp__" + name[4:] if name.startswith("mcp_") else name)
+    inp = d.get("tool_input")
+    ev = {"hook": hook, "tool": tool, "session": "gm-" + str(d.get("session_id") or "")[:8],
+          "detail": hookmod.summary(inp), "cli": "gemini"}
+    if isinstance(inp, dict) and isinstance(inp.get("command"), str):
+        ev["cmd"] = " ".join(inp["command"].split())[:160]
+    if hook == "PostToolUse":
+        resp = d.get("tool_response")
+        ev["error"] = bool(isinstance(resp, dict) and resp.get("error"))
+    if hook == "Notification":
+        ev["ntype"] = "permission_prompt" if d.get("notification_type") == "ToolPermission" else ""
+        ev["message"] = ""
+    return ev
+
+
 def limit_info(obj):
     """Si la línea es el aviso de "llegaste al tope", devuelve tipo y hora de renovación."""
     if not isinstance(obj, dict) or not (obj.get("apiError") == "usage_limit_reached" or obj.get("error") == "rate_limit"):
@@ -439,6 +521,8 @@ class Handler(SimpleHTTPRequestHandler):
         cfg["hooks"] = hooks_installed()
         cfg["barra"] = f"127.0.0.1:{PORT}/estado" in str((read_json(SETTINGS, {}).get("statusLine") or {}).get("command", ""))
         cfg["hooks_activos"] = time.time() - last_hook < 120
+        cfg["gemini_cli"] = os.path.isdir(GEMINI_DIR)
+        cfg["gemini"] = gemini_installed()
         return cfg
 
     def estado(self):
@@ -500,6 +584,25 @@ class Handler(SimpleHTTPRequestHandler):
                 ev["resetsAt"] = data["resetsAt"]
             broadcast(ev)
 
+    def gemini(self):
+        """Un hook de Gemini CLI: se contesta "{}" (lo que Gemini espera) y se pasa a la página como si fuera de Claude Code."""
+        length = int(self.headers.get("Content-Length", 0) or 0)
+        raw = self.rfile.read(min(length, 2_000_000))
+        body = b"{}"
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        try:
+            d = json.loads(raw.decode("utf-8-sig"))
+        except ValueError:
+            return
+        ev = from_gemini(d) if isinstance(d, dict) else None
+        if ev:
+            ev["ts"] = time.time()
+            broadcast(ev)
+
     def do_POST(self):
         if self.path == "/estado":
             self.estado()
@@ -507,7 +610,10 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path == "/chat":
             self.chat()
             return
-        if self.path in ("/config", "/connect", "/disconnect"):
+        if self.path == "/gemini":
+            self.gemini()
+            return
+        if self.path in ("/config", "/connect", "/disconnect", "/connect-gemini", "/disconnect-gemini"):
             # solo desde la propia página (JSON + mismo origen: otra web no puede tocar esto)
             if not same_origin(self) or "application/json" not in (self.headers.get("Content-Type") or ""):
                 self.send_error(403)
@@ -524,6 +630,10 @@ class Handler(SimpleHTTPRequestHandler):
                     write_json(CONFIG, cfg)
                 elif self.path == "/connect":
                     install_hooks()
+                elif self.path == "/connect-gemini":
+                    install_gemini()
+                elif self.path == "/disconnect-gemini":
+                    remove_gemini()
                 else:
                     remove_hooks()
             except (OSError, ValueError) as e:

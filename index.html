@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; media-src 'self' blob:">
 <title>Taller del gato</title>
 <style>
 :root{--bg:#1d1a17;--panel:#29241f;--line:#3d362f;--txt:#eadfcf;--mute:#a99c8b;--acc:#e0a24a}
@@ -129,6 +129,14 @@ ul.priv li{margin:0 0 6px} ul.priv b{color:var(--txt);font-weight:600}
 #privToast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,92%);display:flex;align-items:center;gap:12px;background:rgba(35,31,27,.94);border:1px solid rgba(255,220,170,.18);border-radius:14px;padding:10px 12px 10px 14px;font-size:12.5px;color:var(--mute);box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:6;backdrop-filter:blur(4px)}
 #privToast b{color:#ffe2b0;font-weight:600} #privToast .ico{width:20px;height:20px;color:#ffcf8a}
 #privToast button{flex:none}
+.nvToast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,92%);display:flex;align-items:center;gap:10px;background:rgba(35,31,27,.95);border:1px solid rgba(255,220,170,.2);border-radius:14px;padding:10px 12px 10px 14px;font-size:12.5px;color:var(--mute);box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:7;backdrop-filter:blur(4px);animation:nvIn .35s ease-out}
+.nvToast .tx{flex:1} .nvToast b{color:#ffe2b0;font-weight:600} .nvToast button{flex:none}
+@keyframes nvIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+body.compacto .nvToast{font-size:11px;padding:7px 9px;bottom:8px}
+#btnClip{flex:1} body.ajustes #quickClip{display:none!important}
+html.obs,html.obs body{background:transparent!important}
+body.obs #ui,body.obs #gear,body.obs #mini,body.obs #menu,body.obs #scrim,body.obs #privToast,body.obs .nvToast,body.obs #grip{display:none!important}
+body.obs #holder,body.obs #stage{background:transparent!important;box-shadow:none!important;border:0!important}
 html:has(body.escritorio),body.escritorio{background:transparent !important}
 body.escritorio #gear{top:6%;right:4%}
 #grip{position:absolute;right:2px;bottom:2px;width:22px;height:22px;cursor:nwse-resize;opacity:0;transition:opacity .2s;z-index:6;
@@ -1736,5 +1744,6 @@ refreshUI();
 <script src="extras.js"></script>
 <script src="ambiente.js"></script>
 <script src="limites.js"></script>
+<script src="novedades.js"></script>
 </body>
 </html>

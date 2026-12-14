@@ -11,4 +11,5 @@ contextBridge.exposeInMainWorld('gatoApp', {
   ignore: on => ipcRenderer.send('ignore', on),
   menu: () => ipcRenderer.send('menu'),
   settings: () => ipcRenderer.send('settings'),
+  onClip: fn => ipcRenderer.on('clip', () => fn()),
 });

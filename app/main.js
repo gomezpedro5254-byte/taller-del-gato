@@ -1,7 +1,7 @@
 // Taller del gato en el escritorio: una ventana sin marco y transparente, siempre arriba,
 // que muestra solo la habitación. Se mueve arrastrándola y se agranda desde la esquina
 // o con Ctrl + ruedita. Clic derecho: menú. Donde no hay habitación, los clics pasan de largo.
-const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen, shell, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 // Windows a veces da por "tapada" una ventana chica arriba de todo y deja de dibujarla
@@ -23,6 +23,8 @@ let state = { w: 520, x: null, y: null, top: true };
 try { state = Object.assign(state, JSON.parse(fs.readFileSync(statePath(), 'utf8'))); } catch (e) { /* primera vez */ }
 const save = () => { try { fs.writeFileSync(statePath(), JSON.stringify(state)); } catch (e) { /* nada */ } };
 
+// nombre de la app para los avisos de Windows (sin esto, los avisos no aparecen)
+if (process.platform === 'win32') app.setAppUserModelId('Taller del gato');
 if (!app.requestSingleInstanceLock()) app.quit();
 app.on('second-instance', () => { if (win) { win.showInactive(); win.moveTop(); } });
 
@@ -86,6 +88,7 @@ function openSettings() {
 function menuTemplate() {
   return [
     { label: 'Ajustes…', click: openSettings },
+    { label: 'Grabar un clip (6 s)', click: () => { if (win) win.webContents.send('clip'); } },
     { type: 'separator' },
     { label: 'Siempre arriba', type: 'checkbox', checked: state.top, click: i => { state.top = i.checked; win.setAlwaysOnTop(state.top, 'floating'); save(); } },
     { label: 'Tamaño', submenu: [['Chico', 380], ['Mediano', 560], ['Grande', 820]].map(([l, w]) => ({ label: l, click: () => resizeTo(w) })) },
@@ -119,6 +122,13 @@ ipcMain.on('settings', openSettings);
 
 app.whenReady().then(async () => {
   await ensureServer();
+  // los clips se guardan solos en la carpeta de Videos y se muestra el archivo
+  session.defaultSession.on('will-download', (e, item) => {
+    const name = item.getFilename();
+    if (!/^taller-del-gato_.*\.(mp4|webm)$/.test(name)) return;
+    item.setSavePath(path.join(app.getPath('videos'), name));
+    item.once('done', (ev, st) => { if (st === 'completed') shell.showItemInFolder(item.getSavePath()); });
+  });
   createWindow();
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icono.png')).resize({ width: 16, height: 16 }));
   tray.setToolTip('Taller del gato');

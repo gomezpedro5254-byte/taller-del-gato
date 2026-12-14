@@ -64,7 +64,15 @@ PRIVACIDAD
 Todo queda en tu compu. El taller solo ve qué herramienta usa Claude (leer, editar,
 correr un comando…), el nombre del archivo o el comando abreviado y si salió bien o mal.
 No ve tus mensajes, las respuestas de Claude ni el contenido de tus archivos.
-Nada sale a internet.
+Nada de eso sale a internet. Lo único que consulta afuera es el número de la última
+versión en GitHub, dos veces por día como mucho (se apaga en Ajustes › General).
+
+NOVEDADES DE LA 1.2
+- Gemini CLI: Ajustes › General › Gemini CLI. El gato de Gemini tiene ojos violeta.
+- Avisos de Windows cuando Claude te pide permiso o termina un turno largo.
+- Grabar un clip: clic derecho en el taller › Grabar un clip. Queda en tu carpeta Videos.
+- Para OBS: Fuente de navegador con http://127.0.0.1:8791/?obs (1344 × 756).
+- El segundo gato también se personaliza (Ajustes › Gato › Segundo gato).
 
 CÓMO SACARLO
 1. Ajustes → "Desconectar" (si lo habías conectado; saca los hooks y la barra de estado)
@@ -140,7 +148,15 @@ PRIVACY
 Everything stays on your computer. The workshop only sees which tool Claude uses (read,
 edit, run a command…), the file name or a shortened command, and whether it worked.
 It doesn't see your messages, Claude's replies or your files' contents.
-Nothing goes to the internet.
+None of that goes to the internet. The only thing it asks the internet is GitHub's
+latest version number, at most twice a day (turn it off in Settings › General).
+
+NEW IN 1.2
+- Gemini CLI: Settings › General › Gemini CLI. Gemini's cat has violet eyes.
+- Windows alerts when Claude asks for permission or finishes a long turn.
+- Record a clip: right-click the workshop › Record a clip. It goes to your Videos folder.
+- For OBS: Browser source with http://127.0.0.1:8791/?obs (1344 × 756).
+- The second cat can be customized too (Settings › Cat › Second cat).
 
 HOW TO REMOVE IT
 1. Settings → "Disconnect" (if you connected it; removes the hooks and the status line)

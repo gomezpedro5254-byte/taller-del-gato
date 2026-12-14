@@ -80,8 +80,8 @@
 
   // ---- terminales
   const TERM = [
-    { title: 'Chat 1  ·  ~/my-app', emoji: '🐈‍⬛', lines: [], show: 1, y: 0 },
-    { title: 'Chat 2  ·  ~/landing-page', emoji: '🐈', lines: [], show: 0, y: 0 },
+    { title: L('Charla 1', 'Chat 1') + '  ·  ~/my-app', lines: [], show: 1, y: 0 },
+    { title: L('Charla 2', 'Chat 2') + '  ·  ~/landing-page', lines: [], show: 0, y: 0 },
   ];
   const COL = { prompt: '#f4ede4', tool: '#f4ede4', ok: '#7fd18b', err: '#ff7a6b', dim: '#a59a8d', warn: '#ffc35c', mcp: '#b9a2ff', skill: '#78c8ff' };
   const tline = (k, text, kind, speed = 90) => TERM[k].lines.push({ text, kind, speed, n: 0 });
@@ -101,7 +101,13 @@
     g.fillStyle = '#c9c2b8'; g.font = `600 22px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
     g.fillText(t.title, x + 120, y + 29);
     // gatito del chat (a qué gato le corresponde)
-    g.font = `30px "Segoe UI Emoji", ${FONT}`; g.textAlign = 'right'; g.fillText(t.emoji, x + w - 22, y + 30); g.textAlign = 'left';
+    // carita de gato con el pelaje y los ojos del gato que le toca (el emoji salía violeta en Windows)
+    { const c = k === 0 ? CAT1 : (typeof CAT2 !== 'undefined' && CAT2) || CAT1, cx = x + w - 40, cy = y + 30;
+      g.fillStyle = c.pal.body; g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(cx - 17, cy - 4); g.lineTo(cx - 15, cy - 21); g.lineTo(cx - 5, cy - 12); g.lineTo(cx + 5, cy - 12); g.lineTo(cx + 15, cy - 21); g.lineTo(cx + 17, cy - 4);
+      g.quadraticCurveTo(cx + 18, cy + 15, cx, cy + 15); g.quadraticCurveTo(cx - 18, cy + 15, cx - 17, cy - 4); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = c.pal.eye; [-7, 7].forEach(dx => { g.beginPath(); g.ellipse(cx + dx, cy + 1, 3.6, 4.2, 0, 0, 7); g.fill(); });
+      g.fillStyle = '#111'; [-7, 7].forEach(dx => { g.beginPath(); g.ellipse(cx + dx, cy + 1, 1.2, 3.4, 0, 0, 7); g.fill(); }); }
     // líneas (las últimas que entran)
     g.save(); g.beginPath(); g.rect(x, y + 56, w, h - 56); g.clip();
     g.font = `500 25px ${MONO}`;

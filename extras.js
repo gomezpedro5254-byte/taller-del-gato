@@ -1328,7 +1328,7 @@ if (DESK) {
   mimg.src = 'assets/taller-recorte.webp';
   const solid = (cx, cy) => {
     const el = document.elementFromPoint(cx, cy);
-    if (el && (el.id === 'grip' || el.closest('#gear,#grip'))) return true;
+    if (el && (el.id === 'grip' || el.closest('#gear,#grip,.nvToast'))) return true;
     if (!alpha) return true;
     const r = live.getBoundingClientRect();
     const x = Math.floor((cx - r.left) / r.width * 336), y = Math.floor((cy - r.top) / r.height * 189);

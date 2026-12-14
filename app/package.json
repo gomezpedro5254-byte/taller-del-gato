@@ -1,6 +1,6 @@
 {
   "name": "taller-del-gato",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "El taller del gato flotando en el escritorio: muestra en vivo lo que hace Claude Code.",
   "main": "main.js",
   "private": true,

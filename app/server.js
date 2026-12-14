@@ -222,6 +222,51 @@ function removeHooks(port) {
   writeJson(SETTINGS, data);
 }
 
+/* ---------- Gemini CLI: sus hooks se traducen a los de Claude Code ---------- */
+const GEMINI_DIR = path.join(os.homedir(), '.gemini'), GEMINI_SETTINGS = path.join(GEMINI_DIR, 'settings.json');
+const GEM_EVENTS = { SessionStart: 'SessionStart', BeforeAgent: 'UserPromptSubmit', BeforeTool: 'PreToolUse', AfterTool: 'PostToolUse', Notification: 'Notification', PreCompress: 'PreCompact', AfterAgent: 'Stop' };
+const GEM_TOOL = { run_shell_command: 'Bash', read_file: 'Read', read_many_files: 'Read', write_file: 'Write', replace: 'Edit', glob: 'Glob', grep_search: 'Grep',
+  search_file_content: 'Grep', list_directory: 'Glob', google_web_search: 'WebSearch', web_fetch: 'WebFetch', activate_skill: 'Skill', write_todos: 'TodoWrite', ask_user: 'AskUserQuestion' };
+// curl.exe: en PowerShell "curl" es otra cosa. La respuesta del taller es "{}", que es lo que Gemini espera leer.
+const geminiCmd = port => `${process.platform === 'win32' ? 'curl.exe' : 'curl'} -s -m 2 --connect-timeout 0.3 -H "Content-Type: application/json" --data-binary @- http://127.0.0.1:${port}/gemini`;
+const geminiOurs = (entry, port) => (entry?.hooks || []).some(h => String(h?.command || '').includes(`127.0.0.1:${port}/gemini`));
+function fromGemini(d) {
+  const hook = GEM_EVENTS[d.hook_event_name]; if (!hook) return null;
+  const name = String(d.tool_name || '');
+  const tool = GEM_TOOL[name] || (name.startsWith('mcp_') ? 'mcp__' + name.slice(4) : name);
+  const ev = { hook, tool, session: 'gm-' + String(d.session_id || '').slice(0, 8), detail: summary(d.tool_input), cli: 'gemini' };
+  if (d.tool_input && typeof d.tool_input.command === 'string') ev.cmd = d.tool_input.command.split(/\s+/).join(' ').trim().slice(0, 160);
+  if (hook === 'PostToolUse') ev.error = !!(d.tool_response && d.tool_response.error);
+  if (hook === 'Notification') { ev.ntype = d.notification_type === 'ToolPermission' ? 'permission_prompt' : ''; ev.message = ''; }
+  return ev;
+}
+const geminiInstalled = port => Object.keys(GEM_EVENTS).every(ev => ((readJson(GEMINI_SETTINGS, {}).hooks || {})[ev] || []).some(e => geminiOurs(e, port)));
+function installGemini(port) {
+  if (!fs.existsSync(GEMINI_DIR)) throw new Error('No encontré Gemini CLI en esta compu (~/.gemini)');
+  let data = readJson(GEMINI_SETTINGS, null);
+  if (data === null) { if (fs.existsSync(GEMINI_SETTINGS)) throw new Error('settings.json de Gemini no se puede leer: no lo toco'); data = {}; }
+  else fs.copyFileSync(GEMINI_SETTINGS, GEMINI_SETTINGS + '.antes-del-taller');
+  const hooks = data.hooks = data.hooks || {};
+  for (const ev of Object.keys(GEM_EVENTS)) {
+    const list = hooks[ev] = hooks[ev] || [];
+    if (list.some(e => geminiOurs(e, port))) continue;
+    const entry = { hooks: [{ name: 'taller-del-gato', type: 'command', command: geminiCmd(port), timeout: 3000 }] };
+    list.push(ev === 'BeforeTool' || ev === 'AfterTool' ? { matcher: '*', ...entry } : entry);
+  }
+  writeJson(GEMINI_SETTINGS, data);
+}
+function removeGemini(port) {
+  const data = readJson(GEMINI_SETTINGS, null);
+  if (!data || typeof data.hooks !== 'object') return;
+  fs.copyFileSync(GEMINI_SETTINGS, GEMINI_SETTINGS + '.antes-del-taller');
+  for (const ev of Object.keys(data.hooks)) {
+    const list = (data.hooks[ev] || []).filter(e => !geminiOurs(e, port));
+    if (list.length) data.hooks[ev] = list; else delete data.hooks[ev];
+  }
+  if (!Object.keys(data.hooks).length) delete data.hooks;
+  writeJson(GEMINI_SETTINGS, data);
+}
+
 /* ---------- lector de sesiones (cuando no hay hooks) ---------- */
 function startWatcher() {
   const offsets = new Map(), tools = new Map(), quiet = new Map();
@@ -324,7 +369,8 @@ function startAppLog() {
 function start({ port = 8791, root, getAuto = () => false, setAuto = () => {} }) {
   const sameOrigin = req => { const o = req.headers.origin; return !o || o === `http://127.0.0.1:${port}` || o === `http://localhost:${port}`; };
   const json = (res, obj, code = 200) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); };
-  const config = () => ({ app: true, auto_servidor: !!getAuto(), auto_ventana: true, hooks: hooksInstalled(port), barra: statusOurs(readJson(SETTINGS, {}), port), hooks_activos: now() - lastHook < 120 });
+  const config = () => ({ app: true, auto_servidor: !!getAuto(), auto_ventana: true, hooks: hooksInstalled(port), barra: statusOurs(readJson(SETTINGS, {}), port), hooks_activos: now() - lastHook < 120,
+    gemini_cli: fs.existsSync(GEMINI_DIR), gemini: geminiInstalled(port) });
   const readBody = (req, max) => new Promise(resolve => {
     const parts = []; let n = 0;
     req.on('data', c => { n += c.length; if (n <= max) parts.push(c); });
@@ -334,13 +380,15 @@ function start({ port = 8791, root, getAuto = () => false, setAuto = () => {} })
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://127.0.0.1:${port}`);
     if (req.method === 'POST') {
-      if (['/config', '/connect', '/disconnect'].includes(url.pathname)) {
+      if (['/config', '/connect', '/disconnect', '/connect-gemini', '/disconnect-gemini'].includes(url.pathname)) {
         // solo desde la propia página (JSON + mismo origen: otra web no puede tocar esto)
         if (!sameOrigin(req) || !String(req.headers['content-type'] || '').includes('application/json')) { res.writeHead(403); return res.end(); }
         const body = await readBody(req, 10000);
         try {
           if (url.pathname === '/config') { const b = JSON.parse(body || '{}'); if (typeof b.auto_servidor === 'boolean') setAuto(b.auto_servidor); }
           else if (url.pathname === '/connect') installHooks(port);
+          else if (url.pathname === '/connect-gemini') installGemini(port);
+          else if (url.pathname === '/disconnect-gemini') removeGemini(port);
           else removeHooks(port);
         } catch (e) { return json(res, { error: String(e.message || e) }, 500); }
         return json(res, config());
@@ -365,6 +413,14 @@ function start({ port = 8791, root, getAuto = () => false, setAuto = () => {} })
       if (url.pathname === '/estado') {
         const txt = estado(await readBody(req, 200000));
         res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(txt);
+      }
+      if (url.pathname === '/gemini') {
+        const body = await readBody(req, 2000000);
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{}');
+        let d; try { d = JSON.parse(noBom(body)); } catch (e) { return; }
+        const ev = d && typeof d === 'object' ? fromGemini(d) : null;
+        if (ev) { ev.ts = now(); broadcast(ev); }   // no toca lastHook: eso es solo de Claude Code
+        return;
       }
       if (url.pathname !== '/event') { res.writeHead(404); return res.end(); }
       lastHook = now();

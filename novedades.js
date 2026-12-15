@@ -17,7 +17,7 @@ Object.assign(EN, {
   'No se pudo conectar: ': 'Couldn’t connect: ', 'Claude necesita tu OK': 'Claude needs your OK', 'Gemini necesita tu OK': 'Gemini needs your OK', 'Te está pidiendo permiso para seguir.': 'It’s asking for permission to continue.',
   'Claude terminó': 'Claude is done', 'Gemini terminó': 'Gemini is done', 'Grabando un clip': 'Recording a clip', 'de': 'of', 'segundos…': 'seconds…', '¡Clip guardado!': 'Clip saved!',
   'Quedó en tu carpeta de Videos.': 'It’s in your Videos folder.', 'Quedó en tus Descargas.': 'It’s in your Downloads.', 'Segundo gato': 'Second cat', 'Aparece cuando abrís otra charla': 'Shows up when you open another chat',
-  'Decoración': 'Decorations', 'Según la fecha': 'By date', 'Siempre': 'Always', 'Nunca': 'Never', 'Luces de Navidad y arbolito en diciembre': 'Christmas lights and tree in December',
+  'Decoración': 'Decorations', 'Según la fecha': 'By date', 'Siempre': 'Always', 'Nunca': 'Never', 'Luces de Navidad en diciembre': 'Christmas lights in December',
   'Avisos en pantalla': 'On-screen alerts', 'Cuando pide permiso o termina un turno largo y no estás mirando': 'When it asks for permission or finishes a long turn and you’re not looking',
   'Conectar Gemini CLI': 'Connect Gemini CLI', 'Desconectar': 'Disconnect', 'Para streamers (OBS)': 'For streamers (OBS)',
   'En OBS agregá una «Fuente de navegador» con esta dirección, de 1344 × 756. Se ve solo el taller, con fondo transparente. Sumale &sonido para que también se escuche.': 'In OBS add a “Browser source” with this address, 1344 × 756. It shows just the workshop with a transparent background. Add &sonido to hear it too.',
@@ -212,28 +212,6 @@ function dibujarGuirnalda() {
   ctx.restore();
 }
 
-// arbolito de Navidad en el rincón del fondo, entre el escritorio y la estantería (dibujo hecho con Gemini)
-const ARBOL = ['a', 'b'].map(k => { const im = new Image(); im.src = `assets/navidad/arbol-${k}.png`; return im; });
-const ARBOL_POS = { x: 597, y: 378, h: 128 };
-function dibujarArbol() {
-  if (!decoOn() || !ARBOL[0].complete || !ARBOL[0].naturalWidth) return;
-  const { x, y, h } = ARBOL_POS, w = h * ARBOL[0].naturalWidth / ARBOL[0].naturalHeight;
-  const hr = typeof hourNow === 'function' ? hourNow() : 12, noche = hr < 7 || hr > 19 ? 1 : 0.5;
-  ctx.save();
-  // sombrita en el piso
-  ctx.fillStyle = 'rgba(40,28,18,.28)'; ctx.beginPath(); ctx.ellipse(x + 4, y - 2, w * 0.36, 7, 0, 0, 7); ctx.fill();
-  // las luces cambian de a poco entre los dos dibujos
-  const f = 0.5 + 0.5 * Math.sin(T * 1.6);
-  ctx.drawImage(ARBOL[0], x - w / 2, y - h, w, h);
-  ctx.globalAlpha = f; ctx.drawImage(ARBOL[1], x - w / 2, y - h, w, h);
-  // resplandor cálido de las luces
-  ctx.globalAlpha = (0.25 + 0.15 * Math.sin(T * 2.3)) * noche; ctx.globalCompositeOperation = 'lighter';
-  const gr = ctx.createRadialGradient(x, y - h * 0.55, 0, x, y - h * 0.55, h * 0.6);
-  gr.addColorStop(0, 'rgba(255,200,110,.55)'); gr.addColorStop(1, 'rgba(255,200,110,0)');
-  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y - h * 0.55, h * 0.6, 0, 7); ctx.fill();
-  ctx.restore();
-}
-
 /* ---------- 8. clip para compartir: graba 6 segundos del taller ---------- */
 let grabando = false;
 async function grabarClip(seg = 6) {
@@ -344,7 +322,7 @@ function dibujarPolvo(dt) {
 {
   const under0 = EXTRA.drawUnder, over0 = EXTRA.drawOver;
   let tPrev = performance.now();
-  EXTRA.drawUnder = function (dt) { under0.call(this, dt); dibujarGuirnalda(); dibujarArbol(); };
+  EXTRA.drawUnder = function (dt) { under0.call(this, dt); dibujarGuirnalda(); };
   EXTRA.drawOver = function () {
     const now = performance.now(), dt = Math.min(0.1, (now - tPrev) / 1000); tPrev = now;
     dibujarPolvo(dt); over0.call(this);
@@ -376,7 +354,7 @@ function dibujarPolvo(dt) {
 
   // Taller: decoración
   const deco = document.createElement('div');
-  deco.innerHTML = fld(tr('Decoración'), `<select id="nvDeco"><option value="auto">${tr('Según la fecha')}</option><option value="siempre">${tr('Siempre')}</option><option value="nunca">${tr('Nunca')}</option></select>`, tr('Luces de Navidad y arbolito en diciembre'));
+  deco.innerHTML = fld(tr('Decoración'), `<select id="nvDeco"><option value="auto">${tr('Según la fecha')}</option><option value="siempre">${tr('Siempre')}</option><option value="nunca">${tr('Nunca')}</option></select>`, tr('Luces de Navidad en diciembre'));
   sec('taller').insertBefore(deco.firstElementChild, sec('taller').querySelector('details.mas'));
   $('nvDeco').value = NV.pref.deco; $('nvDeco').onchange = e => { NV.pref.deco = e.target.value; nvSave(); };
 

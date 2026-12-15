@@ -122,11 +122,11 @@ ipcMain.on('settings', openSettings);
 
 app.whenReady().then(async () => {
   await ensureServer();
-  // los clips se guardan solos en la carpeta de Videos y se muestra el archivo
+  // los clips van a Videos y los resúmenes del día a Imágenes, y se muestra el archivo
   session.defaultSession.on('will-download', (e, item) => {
     const name = item.getFilename();
-    if (!/^taller-del-gato_.*\.(mp4|webm)$/.test(name)) return;
-    item.setSavePath(path.join(app.getPath('videos'), name));
+    if (!/^taller-del-gato_.*\.(mp4|webm|png)$/.test(name)) return;
+    item.setSavePath(path.join(app.getPath(name.endsWith('.png') ? 'pictures' : 'videos'), name));
     item.once('done', (ev, st) => { if (st === 'completed') shell.showItemInFolder(item.getSavePath()); });
   });
   createWindow();

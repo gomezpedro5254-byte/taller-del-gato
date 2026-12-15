@@ -133,7 +133,12 @@ ul.priv li{margin:0 0 6px} ul.priv b{color:var(--txt);font-weight:600}
 .nvToast .tx{flex:1} .nvToast b{color:#ffe2b0;font-weight:600} .nvToast button{flex:none}
 @keyframes nvIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 body.compacto .nvToast{font-size:11px;padding:7px 9px;bottom:8px}
-#btnClip{flex:1} body.ajustes #quickClip{display:none!important}
+#btnClip,#btnResumen{flex:1}
+.nvModal{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:rgba(15,12,10,.72);backdrop-filter:blur(3px);animation:nvFade .25s ease-out}
+.nvModal .box{width:min(860px,94%);background:#231f1b;border:1px solid rgba(255,220,170,.18);border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.nvModal .box{max-height:96%;display:flex;flex-direction:column} .nvModal img{width:100%;min-height:0;object-fit:contain;border-radius:10px;display:block} .nvModal .row{display:flex;gap:8px;margin-top:10px}
+@keyframes nvFade{from{opacity:0}to{opacity:1}}
+body.obs .nvModal{display:none!important} body.ajustes #quickClip{display:none!important}
 html.obs,html.obs body{background:transparent!important}
 body.obs #ui,body.obs #gear,body.obs #mini,body.obs #menu,body.obs #scrim,body.obs #privToast,body.obs .nvToast,body.obs #grip{display:none!important}
 body.obs #holder,body.obs #stage{background:transparent!important;box-shadow:none!important;border:0!important}

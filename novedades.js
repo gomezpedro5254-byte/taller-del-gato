@@ -26,7 +26,17 @@ Object.assign(EN, {
   'Agrega hooks a ~/.gemini/settings.json (guarda una copia antes) para que el gato también muestre lo que hace Gemini CLI.': 'Adds hooks to ~/.gemini/settings.json (saves a backup first) so the cat also shows what Gemini CLI is doing.',
   'Grabar un clip': 'Record a clip', '6 segundos del taller para compartir': '6 seconds of the workshop to share', 'Conectó Gemini CLI': 'Connected Gemini CLI', 'Sacó los hooks de Gemini CLI': 'Removed the Gemini CLI hooks',
   'Gato 2': 'Cat 2', 'Un gato de Gemini': 'A Gemini cat', 'El segundo gato': 'The second cat', '¿mate?': 'coffee?', '¿todo bien?': 'all good?', '¿y esto?': 'what’s this?', 'a ver…': 'let’s see…', 'miau': 'meow',
+  'Resumen de hoy': 'Today’s recap', 'Tu día en una tarjeta': 'Your day on a card', '6 segundos para compartir': '6 seconds to share',
+  'Mi día con Claude Code': 'My day with Claude Code', 'trabajando': 'working', 'archivos editados': 'files edited', 'comandos': 'commands', 'veces pasaron los tests': 'passing test runs',
+  'commits': 'commits', 'deploys': 'deploys', 'archivos leídos': 'files read', 'búsquedas': 'searches', 'skills': 'skills', 'subagentes': 'subagents', 'charla': 'chat', 'charlas': 'chats',
+  'Peleó con errores y ganó.': 'Fought the errors and won.', 'Día de muchos commits.': 'A day of many commits.', '¡Día a full!': 'A packed day!', 'Buen día de trabajo.': 'A good day’s work.',
+  'Un día tranquilo en el taller.': 'A quiet day in the workshop.', 'con': 'with', 'Descargar imagen': 'Download image', 'Cerrar': 'Close', 'Guardada en Imágenes': 'Saved to Pictures',
+  '¡Descargada!': 'Downloaded!', '¡Copiada!': 'Copied!', 'No se pudo copiar': 'Couldn’t copy', '¿Vemos cómo te fue hoy?': 'How did today go?',
+  'El gato armó un resumen de tu día para compartir.': 'The cat put together a recap of your day to share.', 'Ver': 'See', 'Hoy no': 'Not today',
+  '¡después!': 'later!', '¡Un ovillo!': 'A ball of yarn!', '¡paf!': 'paf!', '¡mío!': 'mine!', '¡ja!': 'ha!', '¡toma!': 'take that!', '¡gané!': 'I win!',
+  'Tirale un ovillo': 'Toss a ball of yarn', 'Hacé clic en el piso': 'Click the floor',
 });
+EN_RX.push([/^(\d+) deploys\. Nada mal\.$/, '$1 deploys. Not bad.']);
 EN_RX.push([/^Trabajó (\d+) minutos\. Te toca\.$/, 'Worked for $1 minutes. Your turn.'], [/^Trabajó (\d+) segundos\. Te toca\.$/, 'Worked for $1 seconds. Your turn.']);
 
 /* ---------- carteles (toasts) ---------- */
@@ -407,14 +417,236 @@ function dibujarPolvo(dt) {
   // botón para grabar un clip (en la app de escritorio también está en el clic derecho)
   if (!SETTINGS_ONLY) {
     const b = document.createElement('button'); b.className = 'big'; b.id = 'btnClip';
-    b.innerHTML = `<svg viewBox="0 0 20 20" class="ico"><rect x="2.5" y="5" width="11" height="10" rx="2"/><path d="M13.5 9l4-2.5v7l-4-2.5z"/></svg><span><b>${tr('Grabar un clip')}</b><small>${tr('6 segundos del taller para compartir')}</small></span>`;
+    b.innerHTML = `<svg viewBox="0 0 20 20" class="ico"><rect x="2.5" y="5" width="11" height="10" rx="2"/><path d="M13.5 9l4-2.5v7l-4-2.5z"/></svg><span><b>${tr('Grabar un clip')}</b><small>${tr('6 segundos para compartir')}</small></span>`;
     b.onclick = () => { closeMenu(); setTimeout(() => grabarClip(), 300); };
-    const fila = document.createElement('div'); fila.className = 'quick'; fila.id = 'quickClip'; fila.style.paddingTop = '0'; fila.appendChild(b);
+    const r = document.createElement('button'); r.className = 'big'; r.id = 'btnResumen';
+    r.innerHTML = `<svg viewBox="0 0 20 20" class="ico"><rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M6.5 13.5v-3M10 13.5v-6M13.5 13.5v-4.5"/></svg><span><b>${tr('Resumen de hoy')}</b><small>${tr('Tu día en una tarjeta')}</small></span>`;
+    r.onclick = () => { closeMenu(); setTimeout(verResumen, 300); };
+    const fila = document.createElement('div'); fila.className = 'quick'; fila.id = 'quickClip'; fila.style.paddingTop = '0'; fila.appendChild(b); fila.appendChild(r);
     menuEl.querySelector('.quick').after(fila);
   }
 }
 
 /* ---------- textos en inglés de todo lo nuevo ---------- */
+
+/* ---------- 10. resumen del día: cuenta lo que hizo (solo números, nunca nombres) y arma una tarjeta para compartir ---------- */
+const hoyClave = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const DIAS = JSON.parse(localStorage.getItem('taller.dias') || '{}');
+function hoy() {
+  const k = hoyClave();
+  if (!DIAS[k]) {
+    DIAS[k] = { seg: 0, ediciones: 0, comandos: 0, lecturas: 0, busquedas: 0, tests: 0, commits: 0, deploys: 0, skills: 0, subagentes: 0, errores: 0, charlas: [] };
+    Object.keys(DIAS).sort().slice(0, -14).forEach(x => delete DIAS[x]);   // guarda dos semanas
+  }
+  return DIAS[k];
+}
+let guardarDiasT = 0;
+const guardarDias = () => { clearTimeout(guardarDiasT); guardarDiasT = setTimeout(() => localStorage.setItem('taller.dias', JSON.stringify(DIAS)), 800); };
+const sumar = (k, n = 1) => { hoy()[k] += n; guardarDias(); };
+const trabajoDesde = {};
+const _hookDia = handleHook;
+handleHook = function (ev) {
+  _hookDia(ev);
+  if (!ev || !ev.hook || SETTINGS_ONLY || OBS) return;   // cuenta solo la ventana principal
+  const d = hoy(), s = ev.session || '-', t = ev.tool || '';
+  if (ev.session && ev.hook !== 'Chat' && !d.charlas.includes(ev.session.slice(0, 12))) { d.charlas.push(ev.session.slice(0, 12)); guardarDias(); }
+  if (ev.hook === 'UserPromptSubmit') trabajoDesde[s] = Date.now();
+  if (ev.hook === 'Stop' && trabajoDesde[s]) { sumar('seg', Math.min(3 * 3600, (Date.now() - trabajoDesde[s]) / 1000)); delete trabajoDesde[s]; }
+  if (ev.hook === 'PreToolUse') {
+    if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(t)) sumar('ediciones');
+    else if (t === 'Bash' || t === 'PowerShell') sumar('comandos');
+    else if (t === 'Read') sumar('lecturas');
+    else if (/^(Grep|Glob|WebSearch|WebFetch)$/.test(t)) sumar('busquedas');
+  }
+  if (ev.hook === 'PostToolUse' && ev.error) sumar('errores');
+};
+const _logroDia = logroStat;
+logroStat = function (key, n = 1) {
+  const m = { commit: 'commits', tests: 'tests', deploy: 'deploys', skill: 'skills', subagente: 'subagentes' }[key];
+  if (m) sumar(m, n);
+  return _logroDia.apply(this, arguments);
+};
+// minutos del día: lo que dicen los registros de Claude Code si los hay, si no lo que midió el taller
+function minutosHoy() {
+  const k = hoyClave(), u = typeof LIM !== 'undefined' && LIM.uso && (LIM.uso.days || []).find(x => x.d === k);
+  return Math.max(Math.round(hoy().seg / 60), (u && u.min) || 0);
+}
+// foto del taller tal como se ve (fondo, gatos, luces y sombras)
+const RECORTE = new Image(); RECORTE.src = 'assets/taller-recorte.webp';
+function fotoTaller(OW, OH) {
+  const cv = document.createElement('canvas'); cv.width = OW; cv.height = OH; const g = cv.getContext('2d');
+  const tmp = document.createElement('canvas'); tmp.width = OW; tmp.height = OH; const tg = tmp.getContext('2d');
+  g.drawImage(document.getElementById('bg'), 0, 0, OW, OH); g.drawImage(live, 0, 0, OW, OH);
+  if (typeof shadeCv !== 'undefined' && RECORTE.complete) for (const [src, op] of [[shadeCv, 'multiply'], [glowCv, 'screen']]) {
+    tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, OW, OH); tg.drawImage(src, 0, 0, OW, OH);
+    tg.globalCompositeOperation = 'destination-in'; tg.drawImage(RECORTE, 0, 0, OW, OH);
+    g.globalCompositeOperation = op; g.drawImage(tmp, 0, 0); g.globalCompositeOperation = 'source-over';
+  }
+  return cv;
+}
+function tarjetaDia() {
+  const W = 1200, H = 675, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const d = hoy(), min = minutosHoy(), F = '"Segoe UI", system-ui, sans-serif';
+  const fondo = g.createLinearGradient(0, 0, W, H); fondo.addColorStop(0, '#2a231d'); fondo.addColorStop(1, '#17130f');
+  g.fillStyle = fondo; g.fillRect(0, 0, W, H);
+  // el taller, con borde redondeado
+  const foto = fotoTaller(1344, 756), cx = 40, cy = 150, cw = 640, ch = cw * 700 / 1250;
+  g.save(); g.beginPath(); g.roundRect(cx, cy, cw, ch, 18); g.clip(); g.fillStyle = '#1d1a17'; g.fillRect(cx, cy, cw, ch);
+  g.drawImage(foto, 47, 20, 1250, 700, cx, cy, cw, ch); g.restore();
+  g.strokeStyle = 'rgba(255,220,170,.16)'; g.lineWidth = 2; g.beginPath(); g.roundRect(cx, cy, cw, ch, 18); g.stroke();
+  // título
+  const loc = LANG === 'en' ? 'en-US' : 'es-AR';
+  let fecha = new Date().toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' }); fecha = fecha[0].toUpperCase() + fecha.slice(1);
+  g.textBaseline = 'alphabetic'; g.fillStyle = '#e9a55c'; g.font = `600 22px ${F}`; g.fillText(fecha, 40, 62);
+  g.fillStyle = '#fff3e2'; g.font = `700 46px ${F}`; g.fillText(tr('Mi día con Claude Code'), 40, 116);
+  // números
+  const durTx = min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`;
+  const filas = [[durTx, 'trabajando', true], [d.ediciones, 'archivos editados'], [d.comandos, 'comandos'], [d.tests, 'veces pasaron los tests'],
+    [d.commits, 'commits'], [d.deploys, 'deploys'], [d.lecturas, 'archivos leídos'], [d.busquedas, 'búsquedas'], [d.skills, 'skills'], [d.subagentes, 'subagentes'],
+    [d.charlas.length, d.charlas.length === 1 ? 'charla' : 'charlas']].filter(f => f[2] || f[0] > 0).slice(0, 6);
+  filas.forEach(([n, label], i) => {
+    const col = i % 2, row = (i / 2) | 0, x = 730 + col * 230, y = 190 + row * 122;
+    g.fillStyle = 'rgba(255,240,220,.05)'; g.beginPath(); g.roundRect(x - 14, y - 52, 214, 104, 14); g.fill();
+    g.fillStyle = i === 0 ? '#ffd08a' : '#fff3e2'; g.font = `700 ${String(n).length > 6 ? 34 : 44}px ${F}`; g.fillText(String(n), x, y + 2);
+    g.fillStyle = '#b8a48c'; g.font = `500 18px ${F}`; g.fillText(tr(label), x, y + 34);
+  });
+  // una frase según el día
+  const fr = d.deploys >= 2 ? `${d.deploys} deploys. Nada mal.` : d.errores >= 8 && d.tests ? 'Peleó con errores y ganó.' : d.commits >= 5 ? 'Día de muchos commits.'
+    : min >= 300 ? '¡Día a full!' : min >= 60 ? 'Buen día de trabajo.' : 'Un día tranquilo en el taller.';
+  g.fillStyle = '#e9a55c'; g.font = `italic 600 24px ${F}`; g.fillText(tr(fr), 730, 590);
+  g.fillStyle = 'rgba(255,240,220,.5)'; g.font = `500 17px ${F}`;
+  g.fillText(tr('Taller del gato') + ' · github.com/' + REPO, 40, 645);
+  g.textAlign = 'right'; g.fillText(`${tr('con')} ${window.catName || 'Claude'}`, W - 40, 645); g.textAlign = 'left';
+  return cv;
+}
+function verResumen() {
+  if (OBS || SETTINGS_ONLY) return;
+  document.querySelector('.nvModal')?.remove();
+  const cv = tarjetaDia(), m = document.createElement('div'); m.className = 'nvModal';
+  m.innerHTML = `<div class="box"><img alt=""><div class="row"><button id="nvResBajar">${tr('Descargar imagen')}</button><button id="nvResCopiar">${tr('Copiar')}</button><button id="nvResCerrar" class="link" style="margin-left:auto">${tr('Cerrar')}</button></div></div>`;
+  m.querySelector('img').src = cv.toDataURL('image/png');
+  m.onclick = e => { if (e.target === m) m.remove(); };
+  document.getElementById('stage').appendChild(m);
+  $('nvResCerrar').onclick = () => m.remove();
+  $('nvResBajar').onclick = () => {
+    cv.toBlob(b => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `taller-del-gato_resumen_${hoyClave()}.png`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      $('nvResBajar').textContent = tr(DESK ? 'Guardada en Imágenes' : '¡Descargada!');
+    }, 'image/png');
+  };
+  $('nvResCopiar').onclick = () => cv.toBlob(async b => {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); $('nvResCopiar').textContent = tr('¡Copiada!'); }
+    catch (e) { $('nvResCopiar').textContent = tr('No se pudo copiar'); }
+  }, 'image/png');
+}
+// a la tardecita, si hubo trabajo, ofrece verlo (una vez por día)
+setInterval(() => {
+  const h = new Date().getHours(), d = hoy();
+  if (h < 18 || localStorage.getItem('taller.resumenOfrecido') === hoyClave()) return;
+  if (d.ediciones + d.comandos + d.lecturas < 15) return;
+  localStorage.setItem('taller.resumenOfrecido', hoyClave());
+  toast(`<b>${tr('¿Vemos cómo te fue hoy?')}</b> ${tr('El gato armó un resumen de tu día para compartir.')}`, [['Ver', verResumen], ['Hoy no', null, 'link']], { k: 'res' });
+}, 60000);
+
+/* ---------- 11. el ovillo: clic en el piso y el gato que esté libre sale a jugar ---------- */
+const PISO = [[78, 548], [632, 352], [1280, 556], [815, 752], [625, 752]];
+const enPiso = (x, y) => { let d = false; for (let i = 0, j = PISO.length - 1; i < PISO.length; j = i++) { const [xi, yi] = PISO[i], [xj, yj] = PISO[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } return d; };
+let OV = null;
+const OV_COLS = ['#d1495b', '#e07a3f', '#5a8fd1', '#7a5bc7', '#3fae6a'];
+function tirarOvillo(x, y) {
+  OV = { x, y: y - 6, z: 170, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 30, vz: 0, rot: 0, col: OV_COLS[(Math.random() * OV_COLS.length) | 0], t: 0, golpes: 0, chaser: null, quieto: 0, alpha: 1 };
+  // sale a jugar el gato libre más cerca (si está durmiendo, se despierta)
+  const libres = allCats().filter(c => c && ['espera', 'listo', 'dormir', 'caricia'].includes(c.mode) && !subs.length);
+  libres.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+  const c = libres[0];
+  if (!c) { allCats().forEach(k => { if (k) popWord(k.x, k.y - 150, tr('¡después!'), '#ffe9c2', 13); }); return; }
+  OV.chaser = c;
+}
+function ovilloFisica(dt) {
+  const o = OV; if (!o) return;
+  o.t += dt;
+  o.vz -= 900 * dt; o.z += o.vz * dt;
+  if (o.z <= 0) { o.z = 0; if (o.vz < -90) { o.vz = -o.vz * 0.42; if (soundOn) sfx('pop'); } else o.vz = 0; }
+  const fr = o.z > 0 ? 0.995 : Math.pow(0.22, dt);
+  o.vx *= fr; o.vy *= fr;
+  const nx = o.x + o.vx * dt, ny = o.y + o.vy * dt;
+  if (enPiso(nx, ny)) { o.x = nx; o.y = ny; } else { o.vx *= -0.6; o.vy *= -0.6; }
+  o.rot += Math.hypot(o.vx, o.vy) * dt / 9 * Math.sign(o.vx || 1);
+  const v = Math.hypot(o.vx, o.vy);
+  o.quieto = v < 8 && o.z === 0 ? o.quieto + dt : 0;
+  if (!o.chaser && o.quieto > 20) o.alpha -= dt * 0.5;
+  if (o.alpha <= 0) OV = null;
+}
+function ovilloGato(dt) {
+  const o = OV, c = cat;
+  if (c.paseo && c.paseo.gane && c.paseo.t > c.paseo.gane) { c.paseo.gane = 0; popWord(c.x, c.y - 150, tr('¡gané!'), '#ffd08a', 15); popStars(c.x, c.y - 120, 8, '255,220,120', 20); }
+  if (!o || o.chaser !== c) return;
+  if (!['espera', 'listo', 'dormir', 'caricia'].includes(c.mode) || subs.length) { terminarJuego(c); return; }   // llegó trabajo: lo deja
+  if (c.mode !== 'espera') { setMode('espera', tr('¡Un ovillo!')); popWord(c.x, c.y - 150, '!', '#ffe9c2', 18); }
+  if (!c.paseo || !c.paseo.ovillo) {
+    if (c.paseo) { c.spots = c.paseo.spots0; c.faces = c.paseo.faces0; }
+    c.act = null;
+    c.paseo = { t: 0, d: 30, spot: [o.x, o.y], dijo: true, ovillo: true, spots0: c.spots, faces0: c.faces };
+  }
+  const lado = o.x >= c.x ? -1 : 1, spot = [o.x + lado * 36, o.y + 8];
+  c.paseo.spot = spot; c.paseo.t = 0;
+  c.spots = Object.assign({}, c.paseo.spots0 || {}, { espera: spot });
+  c.faces = Object.assign({}, c.paseo.faces0 || {}, { espera: [o.x - c.x, o.y - c.y] });
+  lastAct = T;
+  const cerca = Math.hypot(c.x - spot[0], c.y - spot[1]) < 26, lento = Math.hypot(o.vx, o.vy) < 70 && o.z < 4;
+  if (cerca && lento && T - (o.golpeT || 0) > 0.7) {
+    o.golpeT = T; o.golpes++;
+    const ang = Math.atan2(o.y - c.y, o.x - c.x) + (Math.random() - 0.5) * 1.6, sp = 230 + Math.random() * 150;
+    o.vx = Math.cos(ang) * sp; o.vy = Math.sin(ang) * sp * 0.6; o.vz = 160 + Math.random() * 120;
+    c.bo = 6; if (soundOn) sfx('pop');
+    if (Math.random() < 0.7) popWord(c.x, c.y - 150, tr(['¡paf!', '¡mío!', '¡ja!', '♪', '¡toma!'][(Math.random() * 5) | 0]), '#ffe9c2', 14);
+    if (o.golpes >= 3 + ((Math.random() * 3) | 0)) {
+      o.chaser = null; c.paseo.d = 3.8; c.paseo.gane = 1.2;   // festeja y al ratito vuelve a su lugar (lo termina paseo())
+    }
+  }
+}
+function terminarJuego(c) {
+  if (OV && OV.chaser === c) OV.chaser = null;
+  if (c.paseo && c.paseo.ovillo) { c.spots = c.paseo.spots0; c.faces = c.paseo.faces0; c.paseo = null; }
+}
+function dibujarOvillo() {
+  const o = OV; if (!o) return;
+  const r = 9;
+  ctx.save(); ctx.globalAlpha = Math.max(0, o.alpha);
+  const sh = Math.max(0.3, 1 - o.z / 220);
+  ctx.fillStyle = 'rgba(30,20,12,.3)'; ctx.beginPath(); ctx.ellipse(o.x, o.y + 2, r * sh, r * 0.4 * sh, 0, 0, 7); ctx.fill();
+  const y = o.y - o.z - r;
+  // la hebra suelta que queda atrás
+  ctx.strokeStyle = o.col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(o.x - Math.cos(o.rot) * r, y + Math.sin(o.rot) * r);
+  ctx.quadraticCurveTo(o.x - o.vx * 0.06 - 8, o.y + 3, o.x - o.vx * 0.09 - 18, o.y + 1); ctx.stroke();
+  const gr = ctx.createRadialGradient(o.x - 3, y - 3, 1, o.x, y, r);
+  gr.addColorStop(0, '#fff3'); gr.addColorStop(0.25, o.col); gr.addColorStop(1, '#00000055');
+  ctx.fillStyle = o.col; ctx.beginPath(); ctx.arc(o.x, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = gr; ctx.fill();
+  ctx.strokeStyle = 'rgba(40,20,20,.55)'; ctx.lineWidth = 1; ctx.stroke();
+  // vueltas de lana que giran con el ovillo
+  ctx.save(); ctx.beginPath(); ctx.arc(o.x, y, r - 0.5, 0, 7); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 0.9;
+  for (let i = 0; i < 4; i++) { const a = o.rot + i * 0.8; ctx.beginPath(); ctx.ellipse(o.x, y, r, r * 0.35, a, 0, 7); ctx.stroke(); }
+  ctx.restore(); ctx.restore();
+}
+{
+  const upd0 = EXTRA.update, under0 = EXTRA.drawUnder;
+  EXTRA.update = function (dt) { upd0.call(this, dt); ovilloFisica(dt); };
+  EXTRA.drawUnder = function (dt) { under0.call(this, dt); dibujarOvillo(); };
+  const life0 = lifeUpdate;
+  lifeUpdate = function (dt) { ovilloGato(dt); life0(dt); };
+}
+const pisoLibre = (x, y) => enPiso(x, y) && !hitCat(x, y) && !hitPlugin(x, y) && [undefined, null, 'espera'].includes(hitStation(x, y));
+live.addEventListener('click', e => { const [x, y] = toCanvas(e); if (pisoLibre(x, y)) tirarOvillo(x, y); });
+live.addEventListener('mousemove', e => {
+  const [x, y, r] = toCanvas(e);
+  if (tip.style.opacity === '1' && hitStation(x, y) !== 'espera') return;
+  if (!pisoLibre(x, y)) return;
+  tip.innerHTML = `<b>${tr('Tirale un ovillo')}</b><br>${tr('Hacé clic en el piso')}`;
+  tip.style.opacity = 1; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 200) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px'; live.style.cursor = 'pointer';
+});
 
 /* ---------- arranque ---------- */
 setTimeout(() => { buscarVersion(false); ofrecerConexion(); }, 4000);

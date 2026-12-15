@@ -33,8 +33,6 @@ Object.assign(EN, {
   'Un día tranquilo en el taller.': 'A quiet day in the workshop.', 'con': 'with', 'Descargar imagen': 'Download image', 'Cerrar': 'Close', 'Guardada en Imágenes': 'Saved to Pictures',
   '¡Descargada!': 'Downloaded!', '¡Copiada!': 'Copied!', 'No se pudo copiar': 'Couldn’t copy', '¿Vemos cómo te fue hoy?': 'How did today go?',
   'El gato armó un resumen de tu día para compartir.': 'The cat put together a recap of your day to share.', 'Ver': 'See', 'Hoy no': 'Not today',
-  '¡después!': 'later!', '¡Un ovillo!': 'A ball of yarn!', '¡paf!': 'paf!', '¡mío!': 'mine!', '¡ja!': 'ha!', '¡toma!': 'take that!', '¡gané!': 'I win!',
-  'Tirale un ovillo': 'Toss a ball of yarn', 'Hacé clic en el piso': 'Click the floor',
 });
 EN_RX.push([/^(\d+) deploys\. Nada mal\.$/, '$1 deploys. Not bad.']);
 EN_RX.push([/^Trabajó (\d+) minutos\. Te toca\.$/, 'Worked for $1 minutes. Your turn.'], [/^Trabajó (\d+) segundos\. Te toca\.$/, 'Worked for $1 seconds. Your turn.']);
@@ -548,105 +546,6 @@ setInterval(() => {
   localStorage.setItem('taller.resumenOfrecido', hoyClave());
   toast(`<b>${tr('¿Vemos cómo te fue hoy?')}</b> ${tr('El gato armó un resumen de tu día para compartir.')}`, [['Ver', verResumen], ['Hoy no', null, 'link']], { k: 'res' });
 }, 60000);
-
-/* ---------- 11. el ovillo: clic en el piso y el gato que esté libre sale a jugar ---------- */
-const PISO = [[78, 548], [632, 352], [1280, 556], [815, 752], [625, 752]];
-const enPiso = (x, y) => { let d = false; for (let i = 0, j = PISO.length - 1; i < PISO.length; j = i++) { const [xi, yi] = PISO[i], [xj, yj] = PISO[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) d = !d; } return d; };
-let OV = null;
-const OV_COLS = ['#d1495b', '#e07a3f', '#5a8fd1', '#7a5bc7', '#3fae6a'];
-function tirarOvillo(x, y) {
-  OV = { x, y: y - 6, z: 170, vx: (Math.random() - 0.5) * 60, vy: (Math.random() - 0.5) * 30, vz: 0, rot: 0, col: OV_COLS[(Math.random() * OV_COLS.length) | 0], t: 0, golpes: 0, chaser: null, quieto: 0, alpha: 1 };
-  // sale a jugar el gato libre más cerca (si está durmiendo, se despierta)
-  const libres = allCats().filter(c => c && ['espera', 'listo', 'dormir', 'caricia'].includes(c.mode) && !subs.length);
-  libres.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-  const c = libres[0];
-  if (!c) { allCats().forEach(k => { if (k) popWord(k.x, k.y - 150, tr('¡después!'), '#ffe9c2', 13); }); return; }
-  OV.chaser = c;
-}
-function ovilloFisica(dt) {
-  const o = OV; if (!o) return;
-  o.t += dt;
-  o.vz -= 900 * dt; o.z += o.vz * dt;
-  if (o.z <= 0) { o.z = 0; if (o.vz < -90) { o.vz = -o.vz * 0.42; if (soundOn) sfx('pop'); } else o.vz = 0; }
-  const fr = o.z > 0 ? 0.995 : Math.pow(0.22, dt);
-  o.vx *= fr; o.vy *= fr;
-  const nx = o.x + o.vx * dt, ny = o.y + o.vy * dt;
-  if (enPiso(nx, ny)) { o.x = nx; o.y = ny; } else { o.vx *= -0.6; o.vy *= -0.6; }
-  o.rot += Math.hypot(o.vx, o.vy) * dt / 9 * Math.sign(o.vx || 1);
-  const v = Math.hypot(o.vx, o.vy);
-  o.quieto = v < 8 && o.z === 0 ? o.quieto + dt : 0;
-  if (!o.chaser && o.quieto > 20) o.alpha -= dt * 0.5;
-  if (o.alpha <= 0) OV = null;
-}
-function ovilloGato(dt) {
-  const o = OV, c = cat;
-  if (c.paseo && c.paseo.gane && c.paseo.t > c.paseo.gane) { c.paseo.gane = 0; popWord(c.x, c.y - 150, tr('¡gané!'), '#ffd08a', 15); popStars(c.x, c.y - 120, 8, '255,220,120', 20); }
-  if (!o || o.chaser !== c) return;
-  if (!['espera', 'listo', 'dormir', 'caricia'].includes(c.mode) || subs.length) { terminarJuego(c); return; }   // llegó trabajo: lo deja
-  if (c.mode !== 'espera') { setMode('espera', tr('¡Un ovillo!')); popWord(c.x, c.y - 150, '!', '#ffe9c2', 18); }
-  if (!c.paseo || !c.paseo.ovillo) {
-    if (c.paseo) { c.spots = c.paseo.spots0; c.faces = c.paseo.faces0; }
-    c.act = null;
-    c.paseo = { t: 0, d: 30, spot: [o.x, o.y], dijo: true, ovillo: true, spots0: c.spots, faces0: c.faces };
-  }
-  const lado = o.x >= c.x ? -1 : 1, spot = [o.x + lado * 36, o.y + 8];
-  c.paseo.spot = spot; c.paseo.t = 0;
-  c.spots = Object.assign({}, c.paseo.spots0 || {}, { espera: spot });
-  c.faces = Object.assign({}, c.paseo.faces0 || {}, { espera: [o.x - c.x, o.y - c.y] });
-  lastAct = T;
-  const cerca = Math.hypot(c.x - spot[0], c.y - spot[1]) < 26, lento = Math.hypot(o.vx, o.vy) < 70 && o.z < 4;
-  if (cerca && lento && T - (o.golpeT || 0) > 0.7) {
-    o.golpeT = T; o.golpes++;
-    const ang = Math.atan2(o.y - c.y, o.x - c.x) + (Math.random() - 0.5) * 1.6, sp = 230 + Math.random() * 150;
-    o.vx = Math.cos(ang) * sp; o.vy = Math.sin(ang) * sp * 0.6; o.vz = 160 + Math.random() * 120;
-    c.bo = 6; if (soundOn) sfx('pop');
-    if (Math.random() < 0.7) popWord(c.x, c.y - 150, tr(['¡paf!', '¡mío!', '¡ja!', '♪', '¡toma!'][(Math.random() * 5) | 0]), '#ffe9c2', 14);
-    if (o.golpes >= 3 + ((Math.random() * 3) | 0)) {
-      o.chaser = null; c.paseo.d = 3.8; c.paseo.gane = 1.2;   // festeja y al ratito vuelve a su lugar (lo termina paseo())
-    }
-  }
-}
-function terminarJuego(c) {
-  if (OV && OV.chaser === c) OV.chaser = null;
-  if (c.paseo && c.paseo.ovillo) { c.spots = c.paseo.spots0; c.faces = c.paseo.faces0; c.paseo = null; }
-}
-function dibujarOvillo() {
-  const o = OV; if (!o) return;
-  const r = 9;
-  ctx.save(); ctx.globalAlpha = Math.max(0, o.alpha);
-  const sh = Math.max(0.3, 1 - o.z / 220);
-  ctx.fillStyle = 'rgba(30,20,12,.3)'; ctx.beginPath(); ctx.ellipse(o.x, o.y + 2, r * sh, r * 0.4 * sh, 0, 0, 7); ctx.fill();
-  const y = o.y - o.z - r;
-  // la hebra suelta que queda atrás
-  ctx.strokeStyle = o.col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(o.x - Math.cos(o.rot) * r, y + Math.sin(o.rot) * r);
-  ctx.quadraticCurveTo(o.x - o.vx * 0.06 - 8, o.y + 3, o.x - o.vx * 0.09 - 18, o.y + 1); ctx.stroke();
-  const gr = ctx.createRadialGradient(o.x - 3, y - 3, 1, o.x, y, r);
-  gr.addColorStop(0, '#fff3'); gr.addColorStop(0.25, o.col); gr.addColorStop(1, '#00000055');
-  ctx.fillStyle = o.col; ctx.beginPath(); ctx.arc(o.x, y, r, 0, 7); ctx.fill();
-  ctx.fillStyle = gr; ctx.fill();
-  ctx.strokeStyle = 'rgba(40,20,20,.55)'; ctx.lineWidth = 1; ctx.stroke();
-  // vueltas de lana que giran con el ovillo
-  ctx.save(); ctx.beginPath(); ctx.arc(o.x, y, r - 0.5, 0, 7); ctx.clip();
-  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 0.9;
-  for (let i = 0; i < 4; i++) { const a = o.rot + i * 0.8; ctx.beginPath(); ctx.ellipse(o.x, y, r, r * 0.35, a, 0, 7); ctx.stroke(); }
-  ctx.restore(); ctx.restore();
-}
-{
-  const upd0 = EXTRA.update, under0 = EXTRA.drawUnder;
-  EXTRA.update = function (dt) { upd0.call(this, dt); ovilloFisica(dt); };
-  EXTRA.drawUnder = function (dt) { under0.call(this, dt); dibujarOvillo(); };
-  const life0 = lifeUpdate;
-  lifeUpdate = function (dt) { ovilloGato(dt); life0(dt); };
-}
-const pisoLibre = (x, y) => enPiso(x, y) && !hitCat(x, y) && !hitPlugin(x, y) && [undefined, null, 'espera'].includes(hitStation(x, y));
-live.addEventListener('click', e => { const [x, y] = toCanvas(e); if (pisoLibre(x, y)) tirarOvillo(x, y); });
-live.addEventListener('mousemove', e => {
-  const [x, y, r] = toCanvas(e);
-  if (tip.style.opacity === '1' && hitStation(x, y) !== 'espera') return;
-  if (!pisoLibre(x, y)) return;
-  tip.innerHTML = `<b>${tr('Tirale un ovillo')}</b><br>${tr('Hacé clic en el piso')}`;
-  tip.style.opacity = 1; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 200) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px'; live.style.cursor = 'pointer';
-});
 
 /* ---------- arranque ---------- */
 setTimeout(() => { buscarVersion(false); ofrecerConexion(); }, 4000);

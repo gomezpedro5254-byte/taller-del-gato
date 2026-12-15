@@ -2,7 +2,7 @@
    segundo gato personalizable, Gemini CLI, decoración navideña, clips para compartir y más vida en el taller.
    Va después de extras.js, ambiente.js y limites.js: usa sus funciones y las envuelve sin cambiarlas. */
 'use strict';
-const TALLER_VERSION = '1.2.0';
+const TALLER_VERSION = '1.3.0';
 const REPO = 'gomezpedro5254-byte/taller-del-gato';
 const NV = { cfg: null };
 const nvSave = () => localStorage.setItem('taller.novedades', JSON.stringify(NV.pref));

@@ -221,6 +221,13 @@ function drawLight() {
   softLight(gl, 292, 336, 40, 0.5 * k, '255,200,120');
   softLight(gl, 1102, 318, 45, 0.55 * k, '255,200,120');
   if (act.codigo > 0.1) { softLight(gl, 344, 320, 50, 0.4 * k * act.codigo, '120,200,255'); softLight(gl, 421, 302, 50, 0.4 * k * act.codigo, '200,230,255'); }
+  // LEDs de los plugins y sus paquetitos de luz: de noche brillan en la oscuridad
+  for (const p of PLUGINS) {
+    if (p.hidden || p.state === 'off' || !(p.ledA > 0.05)) continue;
+    const rgb = hexRgb(PCOLOR[p.state]);
+    softLight(gl, p.led[0], p.led[1], p.state === 'activo' ? 18 : 11, Math.min(1, p.ledA) * 0.95 * k, rgb);
+    if (p.pk) for (const q of p.pk) if (q.al) softLight(gl, q.px, q.py, 8, 0.85 * q.al * k, rgb);
+  }
   if (cat.eyes === 'open' && cat.blink < 0.5 && darkness > 0.35) {
     if (cat.eyeWorld) for (const [ex, ey] of cat.eyeWorld) softLight(gl, ex, ey, 8, 0.9 * k, hexRgb(cat.pal.eye));
     else if (cat.lastView === 'front') {

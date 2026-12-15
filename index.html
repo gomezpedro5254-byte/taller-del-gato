@@ -1179,15 +1179,52 @@ function drawStationFX(dt) {
     ctx.globalAlpha = 1;
   }
   if (cat.err > 0) glow(...STATIONS[cat.station].light, 140, 0.16 * Math.min(1, cat.err) * (0.6 + 0.4 * Math.sin(T * 12)), '255,70,50');
-  // LEDs de plugins
+  // LEDs de plugins: cada uno con su ritmo, como los de un equipo de verdad
+  const usa = allCats().find(c => c && !['espera', 'dormir', 'listo'].includes(c.mode)) || CAT1;
   for (const p of PLUGINS) {
     if (p.hidden) continue;
-    let a = 0.5;
-    if (p.state === 'activo') a = 0.65 + 0.35 * Math.sin(T * 7);
-    if (p.state === 'error') a = (T * 3) % 1 < 0.5 ? 1 : 0.2;
-    if (p.state === 'off') a = 0.6;
-    E(p.led[0], p.led[1], 2.6, 2.6, PCOLOR[p.state], 1);
-    if (p.state !== 'off') glow(p.led[0], p.led[1], p.state === 'activo' ? 14 : 8, 0.5 * a, hexRgb(PCOLOR[p.state]));
+    const [x, y] = p.led, ph = (x * 0.37 + y * 0.11) % 6.28, col = PCOLOR[p.state], rgb = hexRgb(col);
+    // al cambiar de estado: un anillo de luz que se abre (y el nombre, si arranca a trabajar)
+    if (p.state !== p.prevState) {
+      if (p.prevState) { p.ring = 1; if (p.state === 'activo') popWord(x, y - 12, p.name.split(' · ')[0].split(' (')[0], '#ffd9a0', 11); }
+      p.prevState = p.state;
+    }
+    let a;
+    if (p.state === 'activo') {
+      // parpadeo de datos: rápido y desparejo
+      if (T > (p.blipT || 0)) { p.on = !p.on; p.blipT = T + 0.03 + Math.random() * (p.on ? 0.09 : 0.05); }
+      a = p.on ? 1 : 0.3;
+      // paquetitos de luz que viajan del equipo al gato
+      p.pk = p.pk || [];
+      if (Math.random() < dt * 4) p.pk.push({ t: 0, d: 0.7 + Math.random() * 0.4, tx: usa.x + (Math.random() - 0.5) * 20, ty: usa.y - 95 + (Math.random() - 0.5) * 20, arc: 30 + Math.random() * 40 });
+    } else if (p.state === 'ok') {
+      // conectado: respira lento y de vez en cuando un guiño, como cuando pasa un dato
+      a = 0.5 + 0.18 * Math.sin(T * 1.4 + ph);
+      if (T > (p.blipT || 0)) { p.blip = 0.09; p.blipT = T + 1.5 + Math.random() * 5; }
+      if (p.blip > 0) { p.blip -= dt; a = 1; }
+    } else if (p.state === 'error') a = (T * 3 + ph) % 1 < 0.5 ? 1 : 0.15;
+    else if (p.state === 'off') a = 0;
+    else a = 0.22 + 0.1 * Math.sin(T * 0.6 + ph);   // en reposo: apenas vivo
+    p.ledA = a;   // la capa de luz de la noche lo usa para que brille en la oscuridad
+    E(x, y, 2.6, 2.6, p.state === 'off' ? col : `rgba(${rgb},${0.45 + 0.55 * a})`, 1);
+    if (a > 0.6) E(x - 0.6, y - 0.7, 0.9, 0.9, `rgba(255,255,255,${(a - 0.6) * 1.6})`, 0);   // brillito
+    if (p.state !== 'off') glow(x, y, (p.state === 'activo' ? 12 : 7) * (0.8 + 0.4 * a), 0.55 * a, rgb);
+    if (p.ring > 0) {
+      p.ring = Math.max(0, p.ring - dt * 1.6);
+      ctx.beginPath(); ctx.arc(x, y, 3 + (1 - p.ring) * 16, 0, 7); ctx.strokeStyle = `rgba(${rgb},${p.ring * 0.8})`; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    if (p.pk && p.pk.length) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = p.pk.length - 1; i >= 0; i--) {
+        const k = p.pk[i]; k.t += dt; const u = k.t / k.d;
+        if (u >= 1) { p.pk.splice(i, 1); continue; }
+        const e = u * u * (3 - 2 * u), px = lerp(x, k.tx, e), py = lerp(y, k.ty, e) - Math.sin(u * Math.PI) * k.arc;
+        const al = Math.sin(u * Math.PI); k.px = px; k.py = py; k.al = al;
+        ctx.fillStyle = `rgba(${rgb},${0.35 * al})`; ctx.beginPath(); ctx.arc(px, py, 4.5, 0, 7); ctx.fill();
+        ctx.fillStyle = `rgba(255,240,210,${0.9 * al})`; ctx.beginPath(); ctx.arc(px, py, 1.4, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
   }
 }
 function hexRgb(h) { const n = parseInt(h.slice(1), 16); return `${n >> 16},${(n >> 8) & 255},${n & 255}`; }
